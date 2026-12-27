@@ -50,3 +50,4 @@ The result is `/tmp/xray_vita/xray_game.vpk`.
 - Zone Reclamation Project: NatVac, bardak and many others, named in the `ZRP_ReadMe.txt` that the converter puts beside the result.
 - FFmpeg (LGPL 2.1 or later) converts the movies. It is a program of its own that you provide, not part of the converter's download; pass it on only with its `ffmpeg-licence.txt` and the offer in THIRD_PARTY.md.
 - Lua, luabind, ODE, Boost, vitaGL and others: [xray_vita/THIRD_PARTY.md](xray_vita/THIRD_PARTY.md) has all of them with their terms.
+- Maxx and Ariel from the vita nuova server for helping with livearea assets
