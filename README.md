@@ -19,6 +19,13 @@ Procedure:
 
 ## Building
 
+The converter, on Windows with Visual Studio's C++ tools and CMake:
+
+    cmake -S converter -B converter/build
+    cmake --build converter/build --config Release
+
+The result is `converter/build/Release/xray_converter.exe`.
+
 The converter needs an `ffmpeg.exe` for the movies. If you want to build a small one from FFmpeg's source, on Linux or WSL with `curl`, `make` and mingw-w64's GCC
 (Arch: `mingw-w64-gcc`, Debian and Ubuntu: `gcc-mingw-w64-x86-64`). These settings take in only what the converter needs, and nothing under the GPL:
 
