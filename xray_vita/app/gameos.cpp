@@ -27,12 +27,14 @@ template <class F> static bool there(F* call) {  // the system writes "movw r12,
     return (first & 0x0ff0f000) == 0x0300c000;
 }
 
-bool xr_gameos_ready() {
-    if (!there(gameosLoaderBoot) || !there(gameosLoaderCheckProfile) || !there(gameosLoaderGetStatus) || !there(gameosLoaderWriteBootCfg)) return false;
+enum { READY, NO_PLUGIN, OLD_PLUGIN, NO_FILES };
+static int gameos_state() {
+    const int calls = there(gameosLoaderBoot) + there(gameosLoaderCheckProfile) + there(gameosLoaderGetStatus) + there(gameosLoaderWriteBootCfg);
+    if (calls < 4) return SAY("* GameOS: %d of the loader's 4 calls are there", calls), calls ? OLD_PLUGIN : NO_PLUGIN;
     uint32_t version = 0;
     const int status = gameosLoaderGetStatus(&version), profile = gameosLoaderCheckProfile(0);
     SAY("* GameOS is on this console: loader %d, version %08x, profile %d", status, unsigned(version), profile);
-    return status >= 0 && profile == 1;
+    return status >= 0 && profile == 1 ? READY : NO_FILES;
 }
 
 // The system's own dialog. two: "Yes" and "No", otherwise "OK". Returns 1 for the first button, 2 for anything else.
@@ -41,7 +43,8 @@ static int ask(const char* text, bool two) {
     static bool drawing;
     if (!drawing) {  // the process ends after the last notice, so this never meets the game's own start of the GPU
         drawing = true;
-        vglInitExtended(0, 960, 544, 4 << 20, SCE_GXM_MULTISAMPLE_NONE);
+        // No physically contiguous memory: GameOS's loader needs 2 MiB of it for the restart, and vglInitExtended takes all (the loader then says 80024302)
+        vglInitWithCustomSizes(0, 960, 544, 68 << 20, 94 << 20, 0, 0, SCE_GXM_MULTISAMPLE_NONE);
         vglWaitVblankStart(GL_TRUE);  // otherwise the picture tears
         glClearColor(0, 0, 0, 1);
     }
@@ -71,10 +74,18 @@ static const char notice_found[] =
     "This game runs in GameOS. The console reboots for it, and again when you quit. "
     "GameOS has no Wi-Fi, USB or Bluetooth.\n\n"
     "Reboot now? \"No\" closes the game.";
-static const char notice_missing[] =
-    "This game needs GameOS, which is not installed on this console or not active.\n\n"
-    "Install PSP2-GameOS (github.com/shoui520/PSP2-GameOS), then start the game again.";
-static const char notice_failed[] = "GameOS did not start. Check its installation, then try again.";
+// NO_PLUGIN: the usual ways to get there are a missing line in config.txt, one in the wrong config.txt (ux0:tai goes before ur0:tai) and no restart since
+static const char* const notice_missing[] = {
+    nullptr,
+    "This game needs GameOS, and its plugin is not running.\n\n"
+    "Install GameOS (github.com/shoui520/PSP2-GameOS), put ur0:tai/gameos_loader.skprx under *KERNEL in ur0:tai/config.txt "
+    "(or in ux0:tai/config.txt, if there is one) and restart the console.",
+    "This game needs a newer GameOS plugin.\n\n"
+    "Update GameOS with its own app (Manage GameOS), then restart the console.",
+    "The GameOS plugin is running, but GameOS's files are missing or are for another firmware.\n\n"
+    "Open the GameOS app, choose Manage GameOS and Install, then restart the console.",
+};
+static const char notice_failed[] = "GameOS did not start (error %08X).\n\nRestart the console and try again. If that does not help, install GameOS again with its own app.";
 
 static int restart(bool films) {  // comes back only if it failed
     char title[16] = "", program[64];
@@ -108,13 +119,14 @@ void xr_gameos_need(int answer, bool films) {
     if (answer == 5) answer = 1, films = false;
     if (answer == 2) return;
     if (answer == 4) ask(notice_found, true), close_game();
-    if (answer == 3 || !xr_gameos_ready()) {
-        ask(notice_missing, false);
+    if (const int missing = answer == 3 ? int(NO_PLUGIN) : gameos_state()) {
+        ask(notice_missing[missing], false);
         close_game();
     }
     if (!answer) answer = ask(notice_found, true);
     if (answer != 1) close_game();
-    restart(films);
-    ask(notice_failed, false);
+    char failed[256];
+    snprintf(failed, sizeof failed, notice_failed, unsigned(restart(films)));
+    ask(failed, false);
     close_game();
 }
