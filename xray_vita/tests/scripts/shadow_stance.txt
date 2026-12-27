@@ -1,0 +1,24 @@
+from world
+0.5 lua level.set_weather("default",true); level.set_time_factor(9000)
+1 lua db.actor:set_actor_position(vector():set(-184.9,-18.9,-146.1))
+2.6 lua level.set_time_factor(1); return tostring(level.get_time_hours()).." "..tostring(level.get_weather())
+2.7 run bind cam_3 kF3
+2.7 run bind cam_1 kF1
+5 look 0 0.8
+6 shot a0
+6.5 look 1.57 0.8
+7 shot a1
+7.5 look 3.14 0.8
+8 shot a2
+8.5 look 4.71 0.8
+9 shot a3
+9.2 key f3
+9.8 look 1 0.45
+10.5 shot c0
+11 look 2.5 0.45
+11.7 shot c1
+12 look 4 0.45
+12.7 shot c2
+13 look 5.5 0.45
+13.7 shot c3
+14 run quit

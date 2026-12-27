@@ -1,0 +1,17 @@
+# Grass, a fight, noon and night (XR_GL=1)
+from world
+1 lua db.actor:set_actor_position(vector():set(-205,-19.5,-147))
+
+4 shot 1.ppm
+5 lua local a=db.actor; alife():create("wpn_ak74",a:position(),a:level_vertex_id(),a:game_vertex_id(),a:id())
+5 lua local a=db.actor; alife():create("ammo_5.45x39_fmj",a:position(),a:level_vertex_id(),a:game_vertex_id(),a:id())
+6 key 3
+7 lua db.actor:set_actor_position(vector():set(-170,-19,-140))
+8 key r
+9 lua local a=db.actor; local p=a:position(); p.x=p.x+6; alife():create("dog_weak",p,a:level_vertex_id(),a:game_vertex_id())
+12 shot 2.ppm
+
+16 shot 3.ppm
+17 key p
+19 shot 4.ppm
+20 run quit

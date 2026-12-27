@@ -1,0 +1,5 @@
+# The first view of a new game, as the console shows it (XR_GL=1)
+from world
+14 shot 1.ppm
+15 shot 2.ppm
+16 run quit

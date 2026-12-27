@@ -1,0 +1,6 @@
+# Stands in the village, writes what holds memory, then quits
+from world
+1 lua db.actor:set_actor_position(vector():set(-205,-19.5,-147))
+6 run stat_textures
+6 memory blocks.txt
+8 run quit

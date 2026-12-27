@@ -1,0 +1,14 @@
+from world
+1 lua db.actor:set_actor_position(vector():set(-184.9,-18.9,-146.1))
+2 lua db.actor:set_actor_direction(-1.4)
+3 draw_times 1
+3 draw_mode 2
+4 profile
+10 lua db.actor:set_actor_direction(0.5)
+14 lua db.actor:set_actor_direction(2.5)
+17 f f 0.2
+18 i i 0.2
+20 i i 0.2
+21 esc esc 0.2
+23 esc esc 0.2
+25 run quit

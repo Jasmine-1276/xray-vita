@@ -1,0 +1,8 @@
+# Light on movable objects over time: pictures and values, then without lamps (XR_GL=1)
+from world
+3 shot 1.ppm
+45 shot 2.ppm
+46 run r1_light_log 60
+48 run r1_light_test 2
+50 shot 3.ppm
+51 run quit

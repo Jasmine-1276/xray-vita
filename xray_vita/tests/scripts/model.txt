@@ -1,0 +1,3 @@
+30 lua db.actor:set_actor_position(vector():set(-205,-19.5,-147))
+36 shot 1.ppm
+38 run quit

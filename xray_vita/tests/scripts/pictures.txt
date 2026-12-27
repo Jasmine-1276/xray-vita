@@ -1,0 +1,12 @@
+# Pictures of the village, weapons and the inventory (XR_GL=1)
+from world
+1 lua db.actor:set_actor_position(vector():set(-205,-19.5,-147))
+3 shot 1.ppm
+4 lua alife():create("wpn_ak74", db.actor:position(), db.actor:level_vertex_id(), db.actor:game_vertex_id(), db.actor:id())
+5 key 3
+9 shot 2.ppm
+10 key i
+12 shot 3.ppm
+13 shot 4.ppm
+14 key i
+15 run quit

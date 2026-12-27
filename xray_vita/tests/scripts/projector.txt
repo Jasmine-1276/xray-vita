@@ -1,0 +1,6 @@
+# The light projectors picture (XR_GL=2 logs the draws of the shot)
+from world
+12 run r1_light_test 4
+13 shot 1.ppm
+14 texture 0 512 512
+15 run quit

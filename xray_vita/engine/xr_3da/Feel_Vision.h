@@ -1,0 +1,80 @@
+#pragma once
+
+#include "xr_collide_defs.h"
+#include "Render.h"
+#include "pure_relcase.h"
+
+class IRender_Sector;
+class CObject;
+class ISpatial;
+
+namespace Feel
+{
+	const float fuzzy_update_vis	= 1000.f;		// speed of fuzzy-logic desisions
+	const float fuzzy_update_novis	= 1000.f;		// speed of fuzzy-logic desisions
+	const float fuzzy_guaranteed	= 0.001f;		// distance which is supposed 100% visible
+	const float lr_granularity		= 0.1f;			// assume similar positions
+
+#ifdef XR_PORT
+	// The rays of all who look in one frame, asked for together: xr_look_new for each, their feel_vision_update with xr_later set, then the two others
+	ENGINE_API struct xr_look*	xr_look_new		(int i);				// the i-th of them; they are used again in the next frame
+	ENGINE_API struct xr_look*	xr_look_at		(int i);
+	ENGINE_API void				xr_look_begin	(int count);			// the helpers ask, beside whatever this thread does next
+	ENGINE_API void				xr_look_end		();						// this thread helps with the rest and waits for the last ones
+	ENGINE_API void				xr_look_done	(int i);				// what follows from them
+#endif
+	class ENGINE_API Vision: public pure_relcase
+	{
+	private:
+		xr_vector<CObject*>			seen;
+		xr_vector<CObject*>			query;
+		xr_vector<CObject*>			diff;
+		collide::rq_results			RQR;
+		xr_vector<ISpatial*>		r_spatial;
+
+		void						o_new		(CObject* E);
+		void						o_delete	(CObject* E);
+		void						o_trace		(Fvector& P, float dt, float vis_threshold);
+#ifdef XR_PORT
+	public:
+		struct xr_look*				xr_later;		// set: o_trace only finds out what to ask for and leaves it there (xr_look_rays, xr_look_done)
+	private:
+#endif
+	public:
+									Vision		();
+		virtual					~	Vision		();
+		struct	 feel_visible_Item 
+		{
+			float				fuzzy;		// note range: (-1[no]..1[yes])
+			CObject*			O;
+			collide::ray_cache	Cache;
+			float				Cache_vis;
+			Fvector				cp_LP;
+			Fvector				cp_LR_src;
+			Fvector				cp_LR_dst;
+			Fvector				cp_LAST;	// last point found to be visible
+		};
+		xr_vector<feel_visible_Item>	feel_visible;
+	public:
+		void						feel_vision_clear		();
+		void						feel_vision_query		(Fmatrix& mFull,	Fvector& P);
+		void						feel_vision_update		(CObject* parent,	Fvector& P, float dt, float vis_threshold);
+		void	__stdcall			feel_vision_relcase		(CObject* object);
+		void						feel_vision_get			(xr_vector<CObject*>& R)		{
+			R.clear					();
+			xr_vector<feel_visible_Item>::iterator I=feel_visible.begin(),E=feel_visible.end();
+			for (; I!=E; I++)	if (positive(I->fuzzy)) R.push_back(I->O);
+		}
+		Fvector						feel_vision_get_vispoint(CObject* _O)					{
+			xr_vector<feel_visible_Item>::iterator I=feel_visible.begin(),E=feel_visible.end();
+			for (; I!=E; I++)		if (_O == I->O) {
+				VERIFY	(positive(I->fuzzy));
+				return	I->cp_LAST;
+			}
+			VERIFY2		(0, "There is no such object in the potentially visible list" );
+			return		Fvector().set(flt_max,flt_max,flt_max);
+		}
+		virtual		BOOL			feel_vision_isRelevant	(CObject* O)					= 0;
+		virtual		float			feel_vision_mtl_transp	(CObject* O, u32 element)		= 0;	
+	};
+};

@@ -1,0 +1,16 @@
+from world
+1 lua db.actor:set_actor_position(vector():set(-184.9,-18.9,-146.1))
+2 lua db.actor:set_actor_direction(-1.4)
+12 lua samples 1
+12 lua check 2
+14 lua check 0
+16 lua check 2
+18 lua check 0
+20 lua check 2
+22 lua check 0
+24 lua check 2
+26 lua check 0
+28 lua check 2
+30 lua check 0
+32 lua samples 0
+33 run quit

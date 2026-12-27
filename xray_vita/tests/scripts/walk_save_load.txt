@@ -1,0 +1,7 @@
+# Walks in the trader's bunker, saves, loads and quits
+16 hold w 3
+20 hold d 1.5
+22 run save test1
+24 hold s 2
+27 run load test1
+52 run quit

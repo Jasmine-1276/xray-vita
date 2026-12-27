@@ -1,0 +1,6 @@
+# On the road next to the rookie village: which objects the physics is busy with (XR_GL=1)
+from world
+1 lua db.actor:set_actor_position(vector():set(-119.7,-8.7,-145.6))
+3 lua db.actor:set_actor_direction(0.9)
+3.5 profile
+58 run quit

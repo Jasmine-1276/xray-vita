@@ -1,0 +1,10 @@
+from world
+1 lua db.actor:set_actor_position(vector():set(-119.7,-8.7,-145.6))
+3 run ph_exact 0
+3.2 profile
+4 lua local a=db.actor; xr_t={}; for k=1,6 do local p=a:position(); p.x=p.x+2*k-6; p.z=p.z+4; p.y=p.y+1.5; xr_t[k]=alife():create(k==6 and "dog_weak" or (k<4 and "dog_weak" or "boar_weak"),p,a:level_vertex_id(),a:game_vertex_id()).id end; return "made"
+9 lua local s="" for k=1,6 do local o=level.object_by_id(xr_t[k]); if o then local p=o:position(); s=s..string.format(" %d:%.2f",k,p.y); o:kill(o) end end; return "killed"..s
+14 lua local s="" for k=1,6 do local o=level.object_by_id(xr_t[k]); if o then local p=o:position(); s=s..string.format(" %.2f,%.2f,%.2f",p.x,p.y,p.z) end end; return "after 5 s"..s
+24 lua local s="" for k=1,6 do local o=level.object_by_id(xr_t[k]); if o then local p=o:position(); s=s..string.format(" %.2f,%.2f,%.2f",p.x,p.y,p.z) end end; return "after 15 s"..s
+25 shot dead.ppm
+30 run quit

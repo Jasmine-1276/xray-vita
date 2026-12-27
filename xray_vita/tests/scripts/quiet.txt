@@ -1,0 +1,7 @@
+from world
+1 lua db.actor:set_actor_position(vector():set(-184.9,-18.9,-146.1))
+2 lua db.actor:set_actor_direction(-1.4)
+4 profile
+12 lua times 2
+32 lua times 0
+42 run quit

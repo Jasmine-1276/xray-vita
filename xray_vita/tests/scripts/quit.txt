@@ -1,0 +1,2 @@
+# Starts and quits
+18 run quit

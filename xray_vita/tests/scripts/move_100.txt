@@ -1,0 +1,29 @@
+from world
+1 lua db.actor:set_actor_position(vector():set(-198,-20.5,-145.7))
+1.5 run ph_frequency 100
+2 lua db.actor:set_actor_direction(-1.4)
+4 lua local p=db.actor:position(); xr_p=p; return string.format('start %.2f %.2f %.2f',p.x,p.y,p.z)
+4.2 hold w 2
+7.5 lua local p=db.actor:position(); return string.format('ran %.2f m to %.2f %.2f %.2f',p:distance_to(xr_p),p.x,p.y,p.z)
+8 key space
+8.1 lua return string.format('y %.2f',db.actor:position().y)
+8.2 lua return string.format('y %.2f',db.actor:position().y)
+8.3 lua return string.format('y %.2f',db.actor:position().y)
+8.4 lua return string.format('y %.2f',db.actor:position().y)
+8.5 lua return string.format('y %.2f',db.actor:position().y)
+8.6 lua return string.format('y %.2f',db.actor:position().y)
+8.7 lua return string.format('y %.2f',db.actor:position().y)
+8.8 lua return string.format('y %.2f',db.actor:position().y)
+8.9 lua return string.format('y %.2f',db.actor:position().y)
+9.0 lua return string.format('y %.2f',db.actor:position().y)
+9.1 lua return string.format('y %.2f',db.actor:position().y)
+9.2 lua return string.format('y %.2f',db.actor:position().y)
+9.3 lua return string.format('y %.2f',db.actor:position().y)
+9.4 lua return string.format('y %.2f',db.actor:position().y)
+9.5 lua return string.format('y %.2f',db.actor:position().y)
+9.6 lua return string.format('y %.2f',db.actor:position().y)
+9.7 lua return string.format('y %.2f',db.actor:position().y)
+9.8 lua return string.format('y %.2f',db.actor:position().y)
+9.9 lua return string.format('y %.2f',db.actor:position().y)
+11 lua return string.format('health %.2f',db.actor.health)
+11.5 run quit

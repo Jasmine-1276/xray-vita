@@ -1,0 +1,10 @@
+from world
+1 lua db.actor:set_actor_position(vector():set(-184.9,-18.9,-146.1))
+2 lua db.actor:set_actor_direction(-1.4)
+4 profile
+10 lua local a=db.actor; xr_t={}; for k=1,6 do local p=a:position(); p.x=p.x+2+(k%3); p.z=p.z-2+k*0.7; p.y=p.y+1; xr_t[k]=alife():create(k<5 and "dog_weak" or "boar_weak",p,a:level_vertex_id(),a:game_vertex_id()).id end; return "made"
+16 lua local s=0; for k=1,6 do local o=level.object_by_id(xr_t[k]); if o then o:kill(o); s=s+1 end end; return "killed "..s
+22 lua local a=db.actor; xr_t={}; for k=1,6 do local p=a:position(); p.x=p.x+2+(k%3); p.z=p.z-2+k*0.7; p.y=p.y+1; xr_t[k]=alife():create(k<5 and "dog_weak" or "boar_weak",p,a:level_vertex_id(),a:game_vertex_id()).id end; return "made"
+28 lua local s=0; for k=1,6 do local o=level.object_by_id(xr_t[k]); if o then o:kill(o); s=s+1 end end; return "killed "..s
+48 shot alarm.ppm
+49 run quit

@@ -1,0 +1,20 @@
+from world
+1 lua db.actor:set_actor_position(vector():set(-184.9,-18.9,-146.1))
+2 lua db.actor:set_actor_direction(-1.4)
+2.5 profile
+3 run ph_check 1
+4 lua local a=db.actor; xr_t={}; for k=1,6 do local p=a:position(); p.x=p.x+2+(k%3); p.z=p.z-2+k*0.7; p.y=p.y+1; xr_t[k]=alife():create(k<5 and "dog_weak" or "boar_weak",p,a:level_vertex_id(),a:game_vertex_id()).id end; return "made"
+6.5 lua local s=0; for k=1,6 do local o=level.object_by_id(xr_t[k]); if o then o:kill(o); s=s+1 end end; return "killed "..s
+7.5 lua local a=db.actor; xr_t={}; for k=1,6 do local p=a:position(); p.x=p.x+2+(k%3); p.z=p.z-2+k*0.7; p.y=p.y+1; xr_t[k]=alife():create(k<5 and "dog_weak" or "boar_weak",p,a:level_vertex_id(),a:game_vertex_id()).id end; return "made"
+10 lua local s=0; for k=1,6 do local o=level.object_by_id(xr_t[k]); if o then o:kill(o); s=s+1 end end; return "killed "..s
+11 lua local a=db.actor; xr_t={}; for k=1,6 do local p=a:position(); p.x=p.x+2+(k%3); p.z=p.z-2+k*0.7; p.y=p.y+1; xr_t[k]=alife():create(k<5 and "dog_weak" or "boar_weak",p,a:level_vertex_id(),a:game_vertex_id()).id end; return "made"
+13.5 lua local s=0; for k=1,6 do local o=level.object_by_id(xr_t[k]); if o then o:kill(o); s=s+1 end end; return "killed "..s
+14.5 lua local a=db.actor; xr_t={}; for k=1,6 do local p=a:position(); p.x=p.x+2+(k%3); p.z=p.z-2+k*0.7; p.y=p.y+1; xr_t[k]=alife():create(k<5 and "dog_weak" or "boar_weak",p,a:level_vertex_id(),a:game_vertex_id()).id end; return "made"
+17 lua local s=0; for k=1,6 do local o=level.object_by_id(xr_t[k]); if o then o:kill(o); s=s+1 end end; return "killed "..s
+18 lua db.actor.health=1; return 1
+22 lua db.actor.health=1; return 1
+26 lua db.actor.health=1; return 1
+30 lua db.actor.health=1; return 1
+34 lua db.actor.health=1; return 1
+38 lua db.actor.health=1; return 1
+40 run quit

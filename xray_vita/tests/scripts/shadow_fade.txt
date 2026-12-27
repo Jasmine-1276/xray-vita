@@ -1,0 +1,23 @@
+from world
+0.5 lua level.set_weather("default",true); level.set_time_factor(9000)
+1 lua db.actor:set_actor_position(vector():set(-182.9,-18.9,-146.1))
+2.6 lua level.set_time_factor(1)
+5 look 4.71 0.15
+5 hold w 8
+5.20 shot f0
+5.50 shot f1
+5.80 shot f2
+6.10 shot f3
+6.40 shot f4
+6.70 shot f5
+7.00 shot f6
+7.30 shot f7
+7.60 shot f8
+7.90 shot f9
+8.20 shot f10
+8.50 shot f11
+8.80 shot f12
+9.10 shot f13
+9.40 shot f14
+9.70 shot f15
+10.5 run quit

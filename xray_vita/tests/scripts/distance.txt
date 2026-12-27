@@ -1,0 +1,87 @@
+# View distance and small things (d3: down the road, d4: the village), XR_GL=1
+from world
+1 lua db.actor:set_actor_position(vector():set(-198,-20.5,-145.7))
+3 lua local v=db.actor:level_vertex_id(); for k=1,8 do v=level.vertex_in_direction(v,vector():set(1,0,0),10) end; local p=level.vertex_position(v); db.actor:set_actor_position(p); return p.x
+4.0 lua db.actor:set_actor_direction(0.9)
+5.4 run rs_view_distance 0
+5.4 run r__small_static 0
+5.4 run r__small_moving 0
+5.4 run r__small_people 0
+5.4 run r__bone_steps 0
+6.4 shot old_1.ppm
+6.5 lua return "old view 1"
+6.6 count
+6.9 run rs_view_distance 0
+6.9 run r__small_static 4
+6.9 run r__small_moving 5
+6.9 run r__small_people 2
+6.9 run r__bone_steps 1
+7.9 shot d350_1.ppm
+8.0 lua return "d350 view 1"
+8.1 count
+8.4 run rs_view_distance 250
+8.4 run r__small_static 4
+8.4 run r__small_moving 5
+8.4 run r__small_people 2
+8.4 run r__bone_steps 1
+9.4 shot d250_1.ppm
+9.5 lua return "d250 view 1"
+9.6 count
+9.9 run rs_view_distance 200
+9.9 run r__small_static 4
+9.9 run r__small_moving 5
+9.9 run r__small_people 2
+9.9 run r__bone_steps 1
+10.9 shot d200_1.ppm
+11.0 lua return "d200 view 1"
+11.1 count
+11.4 run rs_view_distance 150
+11.4 run r__small_static 4
+11.4 run r__small_moving 5
+11.4 run r__small_people 2
+11.4 run r__bone_steps 1
+12.4 shot d150_1.ppm
+12.5 lua return "d150 view 1"
+12.6 count
+12.9 lua db.actor:set_actor_direction(4.0)
+14.3 run rs_view_distance 0
+14.3 run r__small_static 0
+14.3 run r__small_moving 0
+14.3 run r__small_people 0
+14.3 run r__bone_steps 0
+15.3 shot old_3.ppm
+15.4 lua return "old view 3"
+15.5 count
+15.8 run rs_view_distance 0
+15.8 run r__small_static 4
+15.8 run r__small_moving 5
+15.8 run r__small_people 2
+15.8 run r__bone_steps 1
+16.8 shot d350_3.ppm
+16.9 lua return "d350 view 3"
+17.0 count
+17.3 run rs_view_distance 250
+17.3 run r__small_static 4
+17.3 run r__small_moving 5
+17.3 run r__small_people 2
+17.3 run r__bone_steps 1
+18.3 shot d250_3.ppm
+18.4 lua return "d250 view 3"
+18.5 count
+18.8 run rs_view_distance 200
+18.8 run r__small_static 4
+18.8 run r__small_moving 5
+18.8 run r__small_people 2
+18.8 run r__bone_steps 1
+19.8 shot d200_3.ppm
+19.9 lua return "d200 view 3"
+20.0 count
+20.3 run rs_view_distance 150
+20.3 run r__small_static 4
+20.3 run r__small_moving 5
+20.3 run r__small_people 2
+20.3 run r__bone_steps 1
+21.3 shot d150_3.ppm
+21.4 lua return "d150 view 3"
+21.5 count
+21.8 run quit

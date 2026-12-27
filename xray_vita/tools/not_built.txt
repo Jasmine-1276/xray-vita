@@ -1,0 +1,52 @@
+# Files of the original projects that this port leaves out; '*' matches anything.
+# Pre-compiled headers
+*/stdafx.cpp
+# LuaJIT's x86 compiler: the interpreter runs everything
+xrLua/src/ljit*
+xrLua/src/lcoco*
+# Windows windows, input, registry and copy protection: see platform/src
+xr_3da/Device_wndproc.cpp
+xr_3da/Text_Console*.cpp
+xr_3da/Xr_input.cpp
+xr_3da/mailSlot.cpp
+xr_3da/doug_lea_memory_allocator.c
+# Films
+xr_3da/tntQAVI.cpp
+xr_3da/xrTheora*.cpp
+# Sound output: platform/src/sound_port.cpp mixes; OpenAL and DirectSound are gone
+xrSound/SoundRender_CoreA.cpp
+xrSound/SoundRender_CoreD.cpp
+xrSound/SoundRender_TargetA.cpp
+xrSound/SoundRender_TargetD.cpp
+xrSound/OpenALDeviceList.cpp
+xrSound/MusicStream.cpp
+xrSound/sound.cpp
+xrSound/guids.cpp
+xrSound/xr_*.cpp
+xrSound/cl_collector.cpp
+xrSound/xrCDB_Collector.cpp
+# Internet play, GameSpy, BattlEye: gone from the port
+xr_3da/xrGame/gamespy/*
+xr_3da/xrGame/xrGameSpy*
+xr_3da/xrGame/Level_GameSpy_Funcs.cpp
+xr_3da/xrGame/battleye*
+xr_3da/xrGame/xr_*_BattlEye.cpp
+xr_3da/xrGame/ui/ServerList*
+xr_3da/xrGame/ui/UICDkey.cpp
+xr_3da/xrGame/RegistryFuncs.cpp
+# Replaced by platform/src/net_port.cpp
+xrNetServer/NET_Client.cpp
+xrNetServer/NET_Server.cpp
+xrNetServer/NET_Log.cpp
+xr_3da/xrRender/doug_lea_memory_allocator.c
+xr_3da/xrGame/doug_lea_memory_allocator.c
+xr_3da/xrGame/script_debugger.cpp
+xr_3da/xrGame/script_debugger_threads.cpp
+xr_3da/xrGame/script_callStack.cpp
+xr_3da/xrGame/script_lua_helper.cpp
+# Replaced by xrRender/xrStripify.cpp
+xr_3da/xrRender/NvTriStrip*.cpp
+xr_3da/xrRender/VertexCache.cpp
+# Replaced by xrCore/rt_compressor.cpp and xr_lz.h
+xrCore/rt_lzo*.cpp
+xrCore/rt_compressor9.cpp

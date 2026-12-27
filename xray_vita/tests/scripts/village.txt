@@ -1,0 +1,14 @@
+# Goes to the rookie village, fights, uses the inventory and the map
+16 lua db.actor:set_actor_position(vector():set(-205,-19.5,-147))
+17 lua return "scripts: "..tostring(task_manager ~= nil).." wolf alive "..tostring(level.object_by_id(0) ~= nil)
+18 hold w 2
+20 key i
+22 key i
+23 key p
+25 key p
+26 lua local a=db.actor; alife():create("wpn_pm",a:position(),a:level_vertex_id(),a:game_vertex_id(),a:id())
+26.5 lua local a=db.actor; alife():create("ammo_9x18_fmj",a:position(),a:level_vertex_id(),a:game_vertex_id(),a:id())
+28 lua local a=db.actor; local p=a:position(); p.x=p.x+12; alife():create("dog_weak",p,a:level_vertex_id(),a:game_vertex_id())
+29 key 2
+31 key r
+45 run quit

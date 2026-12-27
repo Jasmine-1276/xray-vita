@@ -1,0 +1,4 @@
+# Stands still and records what memory grows (XR_TRACK=1)
+30 mark
+50 memory memory.txt
+51 run quit

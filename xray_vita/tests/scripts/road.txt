@@ -1,0 +1,22 @@
+# On the road next to the rookie village: what each kind of object costs (XR_GL=1 XR_BUFFERS=1 XR_TEXTURES=1)
+from world
+1 lua db.actor:set_actor_position(vector():set(-198,-20.5,-145.7))
+3 lua local v=db.actor:level_vertex_id(); for k=1,8 do v=level.vertex_in_direction(v,vector():set(1,0,0),10) end; local p=level.vertex_position(v); db.actor:set_actor_position(p); return p.x.." "..p.y.." "..p.z
+3.5 profile
+4.0 lua db.actor:set_actor_direction(0.9)
+5.8 shot r1.ppm
+6.0 lua return "view 1"
+6.1 count
+6.6 lua db.actor:set_actor_direction(2.6)
+8.4 shot r2.ppm
+8.6 lua return "view 2"
+8.7 count
+9.2 lua db.actor:set_actor_direction(4.0)
+11.0 shot r3.ppm
+11.2 lua return "view 3"
+11.3 count
+11.8 lua db.actor:set_actor_direction(5.6)
+13.6 shot r4.ppm
+13.8 lua return "view 4"
+13.9 count
+14.4 run quit

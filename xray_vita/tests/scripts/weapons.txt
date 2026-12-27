@@ -1,0 +1,20 @@
+# One button goes round all weapons; the pistol fires and is loaded again
+from world
+0.5 lua db.actor:set_actor_position(vector():set(-205,-19.5,-147))
+1 lua local a=db.actor; alife():create("wpn_pm",a:position(),a:level_vertex_id(),a:game_vertex_id(),a:id())
+1 lua local a=db.actor; alife():create("ammo_9x18_fmj",a:position(),a:level_vertex_id(),a:game_vertex_id(),a:id())
+4 lua return "slot "..db.actor:active_slot()
+5 key pad_up
+8 lua return "slot "..db.actor:active_slot()
+9 key pad_up
+12 lua return "slot "..db.actor:active_slot()
+13 key pad_up
+16 lua return "slot "..db.actor:active_slot()
+17 lua local w=db.actor:active_item(); return "before "..w:section().." "..w:get_ammo_in_magazine()
+18 key pad_r
+19 key pad_r
+20 key pad_r
+22 lua return "after three shots "..db.actor:active_item():get_ammo_in_magazine()
+23 key pad_square
+27 lua return "loaded again "..db.actor:active_item():get_ammo_in_magazine()
+28 run quit
