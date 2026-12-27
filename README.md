@@ -1,5 +1,3 @@
-# S.T.A.L.K.E.R.: Shadow of Chernobyl on the PS Vita
-
 Port of Xray engine 1.0 for the PS Vita, plays at a mostly locked 30 with a few dropped frames in heavy fights. requires GameOS and libshacccg. No original files are included and this project is not affiliated with GSC gameworld.
 
 ## Installation
