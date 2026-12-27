@@ -1,2 +1,0 @@
-# Keep every file byte for byte: the engine has Windows line endings, the scripts for Linux must not get them
-* -text
