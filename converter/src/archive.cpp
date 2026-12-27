@@ -9,6 +9,14 @@
 #include "common.h"
 #include "../../xray_vita/engine/xrCore/xr_huf.h"
 
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+
 namespace {
 
 constexpr u32 kCompressed = 0x80000000;
@@ -140,18 +148,15 @@ std::optional<std::vector<TableEntry>> parse_table(View data, u64 archiveSize, b
     return entries;
 }
 
-std::vector<TableEntry> read_table(const fs::path& path) {
-    const u64 total = fs::file_size(path);
-    std::ifstream in(path, std::ios::binary);
+std::vector<TableEntry> read_table(const HeldFile& in, const fs::path& path) {
+    const u64 total = in.size();
     u32 head[2];
-    while (in.read(reinterpret_cast<char*>(head), 8)) {
-        if ((head[0] & ~kCompressed) != 1) {
-            in.seekg(head[1], std::ios::cur);
-            continue;
-        }
-        if (head[1] > total) break;
+    for (u64 at = 0; at + 8 <= total; at += 8 + u64(head[1])) {
+        in.read(head, 8, at);
+        if ((head[0] & ~kCompressed) != 1) continue;
+        if (head[1] > total - at - 8) break;
         Bytes raw(head[1]);
-        in.read(reinterpret_cast<char*>(raw.data()), raw.size());
+        in.read(raw.data(), raw.size(), at + 8);
         if (!(head[0] & kCompressed)) {
             if (auto t = parse_table(raw, total, false)) return *t;
             break;
@@ -171,6 +176,86 @@ std::vector<TableEntry> read_table(const fs::path& path) {
 }
 
 }  // namespace
+
+#ifdef _WIN32
+namespace {
+
+std::string reason(DWORD error) {
+    const char* const said = error == ERROR_SHARING_VIOLATION || error == ERROR_LOCK_VIOLATION
+                                 ? "another program is using it. Close Steam and the game, and wait until a virus scan is over"
+                             : error == ERROR_ACCESS_DENIED ? "Windows does not allow it. A virus scanner may be blocking the converter"
+                             : error == ERROR_CRC || error == ERROR_IO_DEVICE || error == ERROR_SECTOR_NOT_FOUND ? "the disk could not read it. Check the disk, and the game's files in Steam or GOG"
+                             : error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND ? "it is not there any more"
+                                                                                               : "Windows could not read it";
+    return std::string(said) + " (Windows error " + std::to_string(error) + ")";
+}
+
+// Tries again for ten seconds
+template <class Fn>
+void patiently(const fs::path& path, const Fn& works) {
+    for (int attempt = 0;; ++attempt) {
+        if (works()) return;
+        const DWORD error = GetLastError();
+        if (attempt == 100 || error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND)
+            throw std::runtime_error("cannot read " + path.string() + ":\n" + reason(error));
+        if (g_stop || g_abort) throw Stopped();
+        Sleep(100);
+    }
+}
+
+}  // namespace
+
+HeldFile::HeldFile(const fs::path& p) : path(p) {
+    HANDLE h = INVALID_HANDLE_VALUE;
+    patiently(path, [&] {
+        h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        return h != INVALID_HANDLE_VALUE;
+    });
+    handle = intptr_t(h);
+    LARGE_INTEGER size;
+    if (!GetFileSizeEx(h, &size)) {
+        const DWORD error = GetLastError();
+        CloseHandle(h);
+        throw std::runtime_error("cannot read " + path.string() + ":\n" + reason(error));
+    }
+    length = u64(size.QuadPart);
+}
+
+HeldFile::~HeldFile() { CloseHandle(HANDLE(handle)); }
+
+void HeldFile::read(void* to, size_t size, u64 from) const {
+    if (from > length || size > length - from) throw std::runtime_error(path.string() + " is cut short");
+    for (size_t done = 0; done < size;) {
+        DWORD got = 0;
+        patiently(path, [&] {
+            OVERLAPPED place{};
+            place.Offset = DWORD(from + done), place.OffsetHigh = DWORD((from + done) >> 32);
+            return ReadFile(HANDLE(handle), static_cast<u8*>(to) + done, DWORD(std::min<size_t>(size - done, 64u << 20)), &got, &place) != 0;
+        });
+        if (!got) throw std::runtime_error(path.string() + " is cut short");
+        done += got;
+    }
+}
+#else
+HeldFile::HeldFile(const fs::path& p) : path(p), handle(::open(p.c_str(), O_RDONLY)) {
+    struct stat s;
+    if (handle < 0 || fstat(int(handle), &s)) {
+        if (handle >= 0) ::close(int(handle));
+        throw std::runtime_error("cannot read " + path.string());
+    }
+    length = u64(s.st_size);
+}
+
+HeldFile::~HeldFile() { ::close(int(handle)); }
+
+void HeldFile::read(void* to, size_t size, u64 from) const {
+    for (size_t done = 0; done < size;) {
+        const ssize_t got = pread(int(handle), static_cast<u8*>(to) + done, size - done, off_t(from + done));
+        if (got <= 0) throw std::runtime_error("cannot read " + path.string());
+        done += size_t(got);
+    }
+}
+#endif
 
 std::string lower(std::string s) {
     for (char& c : s) c = c == '/' ? '\\' : c >= 'A' && c <= 'Z' ? char(c + 32) : c;
@@ -203,18 +288,23 @@ std::string read_string(View data, size_t& pos) {
 
 GameFiles::GameFiles(const fs::path& root, bool withLoose) {
     std::vector<fs::path> archives;
-    for (const auto& e : fs::directory_iterator(root))
-        if (e.is_regular_file() && lower(e.path().extension().string()).starts_with(".db"))
-            archives.push_back(e.path());
+    for (const auto& e : fs::directory_iterator(root)) {
+        const std::string kind = lower(e.path().extension().string());
+        if (e.is_regular_file() && kind.size() > 3 && kind.starts_with(".db")) archives.push_back(e.path());  // not Windows' Thumbs.db
+    }
     // Later archives replace files from earlier ones, as in the engine
     std::sort(archives.begin(), archives.end(), [](const fs::path& a, const fs::path& b) {
         return lower(a.filename().string()) < lower(b.filename().string());
     });
     std::vector<std::vector<TableEntry>> tables(archives.size());
-    parallel_for(archives.size(), [&](size_t i) { tables[i] = read_table(archives[i]); });
+    std::vector<std::shared_ptr<const HeldFile>> open(archives.size());
+    parallel_for(archives.size(), [&](size_t i) {
+        open[i] = std::make_shared<const HeldFile>(archives[i]);
+        tables[i] = read_table(*open[i], archives[i]);
+    });
     for (size_t i = 0; i < tables.size(); ++i)
         for (TableEntry& e : tables[i])
-            files[lower(e.name)] = {archives[i], e.offset, e.real, e.packed};
+            files[lower(e.name)] = {archives[i], open[i], e.offset, e.real, e.packed};
 
     if (!withLoose) return;
     const fs::path loose = fs::is_directory(root / "gamedata") ? root / "gamedata" : root;
@@ -223,7 +313,7 @@ GameFiles::GameFiles(const fs::path& root, bool withLoose) {
             for (const auto& e : fs::recursive_directory_iterator(loose / sub))
                 if (e.is_regular_file()) {
                     const u32 size = u32(e.file_size());
-                    files[lower(fs::relative(e.path(), loose).string())] = {e.path(), 0, size, size};
+                    files[lower(fs::relative(e.path(), loose).string())] = {e.path(), nullptr, 0, size, size};
                 }
 }
 
@@ -232,11 +322,9 @@ Bytes GameFiles::read(const std::string& name) const {
     if (it == files.end()) throw std::runtime_error("missing game file: " + name);
     const Entry& e = it->second;
     Bytes raw(e.packed);
-    std::ifstream in(e.file, std::ios::binary);
-    in.seekg(e.offset);
-    if (!in.read(reinterpret_cast<char*>(raw.data()), raw.size()))
-        throw std::runtime_error("cannot read " + name);
     try {
+        if (e.open) e.open->read(raw.data(), raw.size(), e.offset);
+        else HeldFile(e.file).read(raw.data(), raw.size(), e.offset);
         return e.packed == e.real ? raw : lzo_decode(raw, e.real);
     } catch (const std::runtime_error& err) {
         throw std::runtime_error(name + ": " + err.what());

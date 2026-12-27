@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <span>
 #include <stdexcept>
@@ -75,6 +76,22 @@ std::vector<Chunk> read_chunks(View data);
 View find_chunk(View data, u32 id);  // throws if missing
 std::string read_string(View data, size_t& pos);
 
+// A file that stays open, to be read from any thread. Other programs (virus scanners, Steam) may hold a file for a moment: then it waits
+class HeldFile {
+public:
+    explicit HeldFile(const fs::path& path);
+    ~HeldFile();
+    HeldFile(const HeldFile&) = delete;
+    HeldFile& operator=(const HeldFile&) = delete;
+    u64 size() const { return length; }
+    void read(void* to, size_t size, u64 from) const;
+
+private:
+    fs::path path;
+    intptr_t handle = -1;
+    u64 length = 0;
+};
+
 // The game's files: gamedata.db* archives, with loose gamedata files on top.
 class GameFiles {
 public:
@@ -88,6 +105,7 @@ public:
 private:
     struct Entry {
         fs::path file;
+        std::shared_ptr<const HeldFile> open;  // archives stay open; loose files are opened when read
         u32 offset, real, packed;
     };
     std::map<std::string, Entry> files;  // lower case, with backslashes
