@@ -19,10 +19,13 @@ Procedure:
    - done.
 
 On Linux:
-   Requirements:
-      - ffmpeg 5.1 or later
-      - curl
-      - vkd3d (tested on 2.1)
+
+Requirements:
+   - ffmpeg 5.1 or later
+   - curl
+   - vkd3d (tested on 2.1)
+
+Procedure:
    - download xray_converter_linux and xray_game.vpk from the [releases page](https://github.com/Jasmine-1276/xray-vita/releases).
    - run xray_converter_linux from the terminal
 
