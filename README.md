@@ -10,6 +10,7 @@ Requirements:
    - optional: the enhanced edition of SoC, for higher res movies, fullscreen menu art, and additional assets (button symbols, weapon wheel backgrounds and some miscellaneous art).
 
 Procedure:
+(On Windows)
    - download xray_converter.exe and xray_game.vpk from the [releases page](https://github.com/Jasmine-1276/xray-vita/releases).
    - have ffmpeg for windows on your pc, version 5.1 or later (free, from [ffmpeg.org](https://ffmpeg.org/download.html)). the converter asks for the folder with ffmpeg.exe in it.
    - start xray-converter.exe and fill in the required fields, select which editions movies to use and if the zone reclamation project should be used, and to what degree.
@@ -18,10 +19,12 @@ Procedure:
    - done.
 
 On Linux:
-   - the converter for Linux has no window, it is used in a terminal. it needs a 64-bit Intel/AMD PC.
-   - install ffmpeg (5.1 or later), curl and vkd3d with your system's package manager. vkd3d 2.1 is the version it was tested with, the much older one in Ubuntu 22.04 to 26.04 and Debian 12 and 13 will most likely not work. on Arch: `sudo pacman -S ffmpeg curl vkd3d`
+   Requirements:
+      - ffmpeg 5.1 or later
+      - curl
+      - vkd3d (tested on 2.1)
    - download xray_converter_linux and xray_game.vpk from the [releases page](https://github.com/Jasmine-1276/xray-vita/releases).
-   - open a terminal in the folder with the download and allow it to run (only needed once):
+   - run xray_converter_linux from the terminal
 
          chmod +x xray_converter_linux
 
