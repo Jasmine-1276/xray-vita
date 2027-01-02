@@ -17,6 +17,24 @@ Procedure:
    - install xray_game.vpk and start, first boot will take longer since the shaders will compile.
    - done.
 
+On Linux:
+   - the converter for Linux has no window, it is used in a terminal. it needs a 64-bit Intel/AMD PC.
+   - install ffmpeg (5.1 or later), curl and vkd3d with your system's package manager. vkd3d 2.1 is the version it was tested with, the much older one in Ubuntu 22.04 to 26.04 and Debian 12 and 13 will most likely not work. on Arch: `sudo pacman -S ffmpeg curl vkd3d`
+   - download xray_converter_linux and xray_game.vpk from the [releases page](https://github.com/Jasmine-1276/xray-vita/releases).
+   - open a terminal in the folder with the download and allow it to run (only needed once):
+
+         chmod +x xray_converter_linux
+
+   - convert the game, with your own folders in the quotes:
+
+         ./xray_converter_linux --all "/path/to/the/game" "/path/to/output"
+
+   - these can be added at the end of that line:
+      - `--zrp gameplay`, `--zrp fixes` or `--zrp off`: how much of the zone reclamation project is used (gameplay if you leave it out)
+      - `--enhanced "/path/to/enhanced edition"`: uses the enhanced edition's art, with `--sharp-films` also its higher res movies
+      - `--mod "/path/to/mod"`: adds a mod, can be given several times. later mods replace files of earlier ones
+   - copy the xray folder from the output folder to ux0:data/ and go on as above.
+
 ## Building
 
 The converter, on Windows with Visual Studio's C++ tools and CMake:
