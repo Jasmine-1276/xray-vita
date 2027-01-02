@@ -4,6 +4,7 @@
 #include <dinput.h>
 #include "../HUDManager.h"
 #include "UICustomEdit.h"
+#include "UIPadKeys.h"
 #include "../../LightAnimLibrary.h"
 
 
@@ -48,6 +49,9 @@ CUICustomEdit::CUICustomEdit()
 
 CUICustomEdit::~CUICustomEdit()
 {
+#ifdef XR_PORT
+	CUIPadKeys::gone	(this);
+#endif
 }
 
 void CUICustomEdit::SetTextColor(u32 color){
@@ -100,8 +104,29 @@ void CUICustomEdit::SendMessage(CUIWindow* pWnd, s16 msg, void* pData)
 //	}
 }
 
+#ifdef XR_PORT
+void CUICustomEdit::xr_type(char c)
+{
+	AddChar							(c);
+	GetMessageTarget()->SendMessage	(this,EDIT_TEXT_CHANGED,NULL);
+}
+void CUICustomEdit::xr_erase()
+{
+	m_lines.DelLeftChar				();
+	GetMessageTarget()->SendMessage	(this,EDIT_TEXT_CHANGED,NULL);
+}
+#endif
 bool CUICustomEdit::OnMouse(float x, float y, EUIMessages mouse_action)
 {
+#ifdef XR_PORT	// no keyboard: letters to choose from
+	if (mouse_action == WINDOW_LBUTTON_DOWN)
+	{
+		m_lines.MoveCursorToEnd		();
+		CUIPadKeys::open			(this);
+		return						true;
+	}
+	return							false;
+#endif
 	if (m_bFocusByDbClick)
 	{
 		if(mouse_action == WINDOW_LBUTTON_DB_CLICK && !m_bInputFocus)

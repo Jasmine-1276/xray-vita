@@ -12,9 +12,9 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)  # runs without anything else inst
 find_package(Threads REQUIRED)
 add_library(converter STATIC
   src/archive.cpp src/collision.cpp src/geometry.cpp src/textures.cpp src/zrp.cpp src/enhanced.cpp
-  src/tree.cpp src/world.cpp src/shaders.cpp src/sevenzip.cpp src/download.cpp src/films.cpp src/data.cpp)
+  src/tree.cpp src/world.cpp src/shaders.cpp src/sevenzip.cpp src/download.cpp src/films.cpp src/mods.cpp src/process.cpp src/data.cpp)
 target_include_directories(converter PUBLIC include)
-target_link_libraries(converter PUBLIC Threads::Threads)
+target_link_libraries(converter PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
 add_executable(cordon_converter src/main.cpp)
 target_link_libraries(cordon_converter PRIVATE converter)
 if(WIN32)

@@ -214,6 +214,7 @@ HRESULT IDirect3DDevice9::CreateCubeTexture(UINT edge, UINT levels, DWORD usage,
 }
 HRESULT IDirect3DDevice9::CreateVertexBuffer(UINT size, DWORD usage, DWORD, D3DPOOL, IDirect3DVertexBuffer9** out, HANDLE*) {
     *out = new IDirect3DVertexBuffer9(size, usage);
+    if (!(*out)->data) Msg("! no vertex buffer of %u bytes, usage %x", size, unsigned(usage));
     return (*out)->data ? S_OK : E_OUTOFMEMORY;
 }
 HRESULT IDirect3DDevice9::CreateIndexBuffer(UINT size, DWORD usage, D3DFORMAT, D3DPOOL, IDirect3DIndexBuffer9** out, HANDLE*) {

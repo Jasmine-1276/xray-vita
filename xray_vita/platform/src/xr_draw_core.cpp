@@ -153,9 +153,14 @@ void wait_for(unsigned place) {
         spin();
     }
     wanted = place;
-    waiting = true;
-    if (int(done.load() - place) >= 0 && waiting.exchange(false)) return;
-    sleep_on(ready);
+    // The signal can be for the wait before this one: finished() saw that one, lost its core, and wakes whoever waits when it goes on. Going on then
+    // meant that the work was not done yet: no buffer where one was asked for, and the work wrote into a stack that was gone (2027-01-01)
+    for (;;) {
+        waiting = true;
+        if (int(done.load() - place) >= 0 && waiting.exchange(false)) return;
+        sleep_on(ready);
+        if (int(done.load() - place) >= 0) return;
+    }
 }
 }
 

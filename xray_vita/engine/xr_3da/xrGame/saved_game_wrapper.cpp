@@ -42,6 +42,14 @@ bool CSavedGameWrapper::valid_saved_game		(IReader &stream)
 	if (stream.r_u32() < 0x0002)
 		return					(false);
 
+#ifdef XR_PORT		// one that is cut short ended the game while it loaded. The packed data has a mark at its end (xr_lz.h)
+	if (stream.length() < 12+3)
+		return					(false);
+	const u8* const				end = (const u8*)stream.pointer() + stream.elapsed();
+	if (end[-3] != 17 || end[-2] || end[-1])
+		return					(false);
+#endif
+
 	return						(true);
 }
 

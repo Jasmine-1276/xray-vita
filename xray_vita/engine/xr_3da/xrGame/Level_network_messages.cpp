@@ -223,6 +223,10 @@ void CLevel::ClientReceive()
 					P->r_stringZ					(saved_name);
 					if(xr_strlen(saved_name) && ai().get_alife())
 					{
+#ifdef XR_PORT
+						extern void					xr_save_room(bool keep);	// alife_storage_manager.cpp
+						xr_save_room				(false);	// the next line unpacks a whole save beside the running game
+#endif
 						CSavedGameWrapper			wrapper(saved_name);
 						if (wrapper.level_id() == ai().level_graph().level_id()) 
 						{

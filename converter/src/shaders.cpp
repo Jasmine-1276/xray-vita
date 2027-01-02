@@ -4,11 +4,36 @@
 // of the shader's text with includes and defines in it: D3DXCompileShader in platform/src/d3d9_objects.cpp looks for it.
 #include "common.h"
 
-#ifndef _WIN32
-size_t convert_shaders(const GameFiles&, const fs::path&) { throw std::runtime_error("the shaders can only be made on Windows"); }
-#else
+#ifdef _WIN32
 #include <windows.h>
 #include <d3dcompiler.h>
+#else
+#include <dlfcn.h>
+// Of vkd3d (WineHQ, LGPL), which the user's system has: its own D3DCompile. Only what is called here, in Windows' way of calling
+#if defined(__x86_64__) && !defined(__ILP32__)
+#define CALLED __attribute__((ms_abi))
+#else
+#define CALLED
+#endif
+struct ID3DBlob;
+struct BlobCalls {
+    int(CALLED* query)(ID3DBlob*, const void*, void**);
+    unsigned(CALLED* add)(ID3DBlob*);
+    unsigned(CALLED* release)(ID3DBlob*);
+    void*(CALLED* pointer)(ID3DBlob*);
+    size_t(CALLED* size)(ID3DBlob*);
+};
+struct ID3DBlob {
+    const BlobCalls* calls;
+    void* GetBufferPointer() { return calls->pointer(this); }
+    size_t GetBufferSize() { return calls->size(this); }
+    void Release() { calls->release(this); }
+};
+using HRESULT = int;
+using pD3DCompile = HRESULT(CALLED*)(const void*, size_t, const char*, const void*, void*, const char*, const char*, unsigned, unsigned, ID3DBlob**, ID3DBlob**);
+#define FAILED(hr) ((hr) < 0)
+constexpr unsigned D3DCOMPILE_PACK_MATRIX_ROW_MAJOR = 1 << 3, D3DCOMPILE_ENABLE_BACKWARDS_COMPATIBILITY = 1 << 12;
+#endif
 
 #include <algorithm>
 #include <charconv>
@@ -248,12 +273,27 @@ std::string translate(View code, Bytes& table) {
     return out;
 }
 
-}  // namespace
-
-size_t convert_shaders(const GameFiles& files, const fs::path& out) {
+pD3DCompile shader_compiler() {
+#ifndef _WIN32
+    setenv("VKD3D_DEBUG", "none", 0);  // it says for each shader that it ignores the flags
+    setenv("VKD3D_SHADER_DEBUG", "none", 0);
+    void* const compiler = dlopen("libvkd3d-utils.so.1", RTLD_NOW | RTLD_LOCAL);
+    const auto compile = compiler ? reinterpret_cast<pD3DCompile>(dlsym(compiler, "D3DCompile")) : nullptr;
+    if (!compile) throw std::runtime_error("the shader compiler of vkd3d (libvkd3d-utils.so.1) is missing. Install your system's package \"vkd3d\", \"libvkd3d-utils1\" or the like.");
+#else
     const HMODULE compiler = LoadLibraryExW(L"d3dcompiler_47.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
     const auto compile = compiler ? reinterpret_cast<pD3DCompile>(reinterpret_cast<void*>(GetProcAddress(compiler, "D3DCompile"))) : nullptr;
     if (!compile) throw std::runtime_error("Windows' shader compiler (d3dcompiler_47.dll) is missing. Windows Update installs it.");
+#endif
+    return compile;
+}
+
+}  // namespace
+
+void check_shader_compiler() { shader_compiler(); }
+
+size_t convert_shaders(const GameFiles& files, const fs::path& out) {
+    const pD3DCompile compile = shader_compiler();
     std::atomic<size_t> made{0}, ready{0};
     parallel_for(std::size(kShaders), [&](size_t number) {
         const auto& [name, skins] = kShaders[number];
@@ -270,6 +310,15 @@ size_t convert_shaders(const GameFiles& files, const fs::path& out) {
             expand(files, full, source, 0);
             u64 hash = 14695981039346656037ull;
             for (const char c : full) hash = (hash ^ u8(c)) * 1099511628211ull;
+#ifndef _WIN32  // vkd3d 2.1 does not know a register for one kind of shader only (skin.h, which only vertex shaders include). The name is made already
+            for (size_t at; (at = full.find("register(vs,")) != full.npos;) full.erase(at + 9, 3);
+            // It ignores the flag for the order of matrices, and takes a product with a matrix apart into single numbers, 28 steps instead of 4
+            full.insert(0, "#pragma pack_matrix(row_major)\n"
+                           "float4 rows(float4x4 m, float4 v) { return float4(dot(m[0], v), dot(m[1], v), dot(m[2], v), dot(m[3], v)); }\n"
+                           "float3 rows(float3x4 m, float4 v) { return float3(dot(m[0], v), dot(m[1], v), dot(m[2], v)); }\n"
+                           "float3 rows(float3x4 m, float3 v) { return float3(dot(m[0].xyz, v), dot(m[1].xyz, v), dot(m[2].xyz, v)); }\n"
+                           "#define mul rows\n");
+#endif
             ID3DBlob *code = nullptr, *errors = nullptr;
             const HRESULT hr = compile(full.data(), full.size(), nullptr, nullptr, nullptr, entry.c_str(), vertex ? "vs_2_0" : "ps_2_0",
                                        D3DCOMPILE_PACK_MATRIX_ROW_MAJOR | D3DCOMPILE_ENABLE_BACKWARDS_COMPATIBILITY, 0, &code, &errors);
@@ -293,4 +342,3 @@ size_t convert_shaders(const GameFiles& files, const fs::path& out) {
     });
     return made;
 }
-#endif

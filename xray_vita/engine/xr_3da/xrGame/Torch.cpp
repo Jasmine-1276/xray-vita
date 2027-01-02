@@ -372,6 +372,11 @@ void CTorch::UpdateCL()
 		}// if(actor)
 		else 
 		{
+#ifdef XR_PORT
+			// The option may change while the lamp is on
+			const bool	lit	= can_use_dynamic_lights();
+			if (light_render->get_active()!=lit)	{ light_render->set_active(lit); light_omni->set_active(lit); }
+#endif
 			if (can_use_dynamic_lights()) 
 			{
 				light_render->set_position	(M.c);

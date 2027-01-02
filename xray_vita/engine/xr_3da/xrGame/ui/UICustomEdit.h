@@ -36,6 +36,10 @@ public:
 			void	SetCursorColor	(u32 color)			{m_lines.SetCursorColor(color);}
 			
 			void	SetLightAnim			(LPCSTR lanim);
+#ifdef XR_PORT
+			void	xr_type					(char c);	// UIPadKeys.cpp
+			void	xr_erase				();
+#endif
 
 protected:
 

@@ -59,7 +59,7 @@ void					CRender::create					()
 		string_path			fn;
 		FS.update_path		(fn,"$fs_root$","textures.bin");
 		LPCSTR const		mb	= getenv("XR_STREAM_MB");
-		xr_stream_open		(fn,mb?atoi(mb):10);
+		xr_stream_open		(fn,mb?atoi(mb):16);
 	}
 #endif
 

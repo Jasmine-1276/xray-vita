@@ -61,7 +61,7 @@ extern "C" void __wrap__init_vita_heap(void) {
     if (game_os) {
         // With 90 MiB for GL and 48 kept back, 40 were never used, while GL had 1 left in the Cordon (2026-12-25)
         kGlMain = 122 * MiB;
-        kGlVideo = 106 * MiB;
+        kGlVideo = 112 * MiB;  // all there is beside the parameter buffer
         if (free.size_phycont >= 24 * MiB) kGlMain -= 20 * MiB;
         _newlib_heap_size_user = (at_start - kGlMain - 16 * MiB) / MiB * MiB;
     } else {
@@ -199,6 +199,7 @@ bool xr_gl_start(int width, int height) {
     free.size = sizeof free;
     sceKernelGetFreeMemorySize(&free);
     const unsigned contiguous = free.size_phycont / MiB * MiB;
+    if (free.size_cdram < kGlVideo + kParameterBuffer) kGlVideo = (free.size_cdram - kParameterBuffer) / MiB * MiB;
     vglInitWithCustomSizes(0, width, height, kGlMain, kGlVideo, contiguous, 0, samples);
     Msg("* MSAA: %s", samples == SCE_GXM_MULTISAMPLE_4X ? "4x" : samples == SCE_GXM_MULTISAMPLE_2X ? "2x" : "off");
     vglWaitVblankStart(GL_FALSE);

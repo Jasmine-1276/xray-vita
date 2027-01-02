@@ -631,7 +631,13 @@ void CCC_Register()
 	{ extern int xr_sound_split; CMD4(CCC_Integer,	"snd_split",	&xr_sound_split,	0,	1	); }
 	CMD4(CCC_Integer,	"snd_beside",			&xr_sound_beside,	0,	1		);
 	CMD4(CCC_Integer,	"snd_targets",			&psSoundTargets,	4,32		);
+#ifdef __vita__
+	// The game's quality presets ask for 32, and the cache takes twice that: 64 MB instead of 8, gone from a heap of 280 as soon as a preset was chosen in the
+	// options, and user.ltx kept it (2027-01-01). So only what the port starts with is valid here, whatever a file says
+	CMD4(CCC_Integer,	"snd_cache_size",		&psSoundCacheSizeMB,4,4			);
+#else
 	CMD4(CCC_Integer,	"snd_cache_size",		&psSoundCacheSizeMB,4,32		);
+#endif
 
 #ifdef DEBUG
 	CMD3(CCC_Mask,		"snd_stats",			&g_stats_flags,		st_sound	);

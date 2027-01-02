@@ -327,6 +327,8 @@ void game_sv_Single::restart_simulator			(LPCSTR saved_game_name)
 	shared_str				&options = *alife().server_command_line();
 
 #ifdef XR_PORT
+	extern void				xr_save_room(bool keep);	// alife_storage_manager.cpp
+	xr_save_room			(false);					// its 5 MB are for the save that is being loaded; taken again some frames later (Level.cpp)
 	u32						before = Memory.mem_usage();
 #endif
 	delete_data				(m_alife_simulator);
@@ -343,6 +345,9 @@ void game_sv_Single::restart_simulator			(LPCSTR saved_game_name)
 
 	pApp->LoadBegin			();
 	m_alife_simulator		= xr_new<CALifeSimulator>(&server(),&options);
+#ifdef XR_PORT
+	Msg						("* Loaded the simulation: %d K in use",Memory.mem_usage()/1024);
+#endif
 	g_pGamePersistent->LoadTitle		("st_client_synchronising");
 	Device.PreCache			(30);
 	pApp->LoadEnd			();

@@ -1,6 +1,7 @@
 // The whole game for the console: all 18 levels, with world textures of 256 texels at most, stored uncompressed.
 //   gamedata.db0          everything that is not a level
 //   gamedata.db3 to .dbk  one level each (.db2 is ZRP's place and .dbv the Enhanced Edition's: the game takes a file from the last archive that has it)
+//   gamedata.dbx          mods, after all others (mods.cpp)
 //   textures.bin          the 512 and 256 texel versions of world textures, which the game loads while playing (xr_stream_file.h)
 #include <algorithm>
 #include <condition_variable>
@@ -294,7 +295,18 @@ void check_game(const GameFiles& files) {
         if (!files.has(name)) throw std::runtime_error("this is not a complete S.T.A.L.K.E.R.: Shadow of Chernobyl (the original of 2007): " + std::string(name) + " is missing");
 }
 
-void convert_world(const GameFiles& files, const fs::path& out) {
+void convert_loose(const GameFiles& files, const std::vector<std::string>& names, const fs::path& to, Step step) {
+    Meter meter;
+    std::vector<Job> jobs;
+    meter.all[step] = 0;
+    for (const std::string& n : names) {
+        jobs.push_back({0, n, files.size(n), step});
+        meter.all[step] += jobs.back().size;
+    }
+    pack(files, jobs, {to}, meter);
+}
+
+void convert_world(const GameFiles& files, const GameFiles& modded, const fs::path& out) {
     Meter meter;
     std::vector<Job> jobs;
     std::vector<fs::path> archives = {out / "gamedata.db0"};
@@ -309,8 +321,8 @@ void convert_world(const GameFiles& files, const fs::path& out) {
         for (const std::string& n : files.list("levels\\" + std::string(kLevels[i]) + "\\"))
             if (!n.ends_with("level.geomx")) add(n, Step::Levels);  // only the other renderers use it
     }
-    const std::vector<std::string> sharp = streamed(files);
-    for (const std::string& n : sharp) meter.all[Step::Textures] += files.size(n);
+    const std::vector<std::string> sharp = streamed(modded);
+    for (const std::string& n : sharp) meter.all[Step::Textures] += modded.size(n);
     pack(files, jobs, archives, meter);
-    convert_stream_textures(files, sharp, out / "textures.bin", meter);
+    convert_stream_textures(modded, sharp, out / "textures.bin", meter);
 }

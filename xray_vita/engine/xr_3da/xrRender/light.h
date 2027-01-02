@@ -20,6 +20,9 @@ public:
 
 	vis_data		hom			;
 	u32				frame_render;
+#ifdef XR_PORT
+	int				xr_torch	= 0;	// a beam: 1 of a lamp that somebody carries, else the frame to look again. LightPPA.cpp
+#endif
 
 
 public:

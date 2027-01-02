@@ -112,6 +112,22 @@ enum E_COMMON_FLAGS{
 
 CUIOptConCom g_OptConCom;
 
+// XR_PORT: the game's own switch for stalkers' flashlights. "r1_lamps" has three choices and is what is saved; this one only reads old settings and scripts
+class CCC_TorchLights : public IConsole_Command {
+public:
+	CCC_TorchLights(LPCSTR N) : IConsole_Command(N)	{}
+	virtual void	Execute	(LPCSTR args)
+	{
+		extern u32	xr_lamps;
+		const bool	on	= !stricmp(args,"on") || !stricmp(args,"1"), off = !stricmp(args,"off") || !stricmp(args,"0");
+		if (off)	xr_lamps = 2;
+		else if (!on)	InvalidSyntax();
+		else if (xr_lamps==2)	xr_lamps = 1;		// the default
+	}
+	virtual void	Status	(TStatus& S)	{ extern u32 xr_lamps; strcpy_s(S,xr_lamps==2?"off":"on"); }
+	virtual void	Save	(IWriter*)		{}
+};
+
 #ifndef PURE_ALLOC
 #	ifndef USE_MEMORY_MONITOR
 #		define SEVERAL_ALLOCATORS
@@ -385,6 +401,10 @@ bool valid_file_name(LPCSTR file_name)
 	LPCSTR		I = file_name;
 	LPCSTR		E = file_name + xr_strlen(file_name);
 	for ( ; I != E; ++I) {
+#ifdef XR_PORT		// "start server(NAME/single...)" is read up to the bracket
+		if (*I=='(' || *I==')')
+			return	(false);
+#endif
 		if (!strchr("/\\:*?\"<>|",*I))
 			continue;
 
@@ -551,6 +571,12 @@ public:
 			return;
 		}
 
+#ifdef XR_PORT		// starting with one that is missing or damaged ended the game
+		if (!CSavedGameWrapper::valid_saved_game(g_last_saved_game)) {
+			Msg					("! Cannot load saved game %s, it is missing or damaged",g_last_saved_game);
+			return;
+		}
+#endif
 		strconcat				(sizeof(command),command,"start server(",g_last_saved_game,"/single/alife/load)");
 		Console->Execute		(command);
 	}
@@ -1617,7 +1643,7 @@ void CCC_RegisterCommands()
 	g_uCommonFlags.zero();
 	g_uCommonFlags.set(flAiUseTorchDynamicLights, TRUE);
 
-	CMD3(CCC_Mask,		"ai_use_torch_dynamic_lights",	&g_uCommonFlags, flAiUseTorchDynamicLights);
+	CMD1(CCC_TorchLights,	"ai_use_torch_dynamic_lights");
 
 
 #ifndef MASTER_GOLD

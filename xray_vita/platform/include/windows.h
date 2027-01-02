@@ -222,6 +222,9 @@ int _rmdir(const char* name);
 struct _utimbuf { time_t actime, modtime; };
 int _utime(const char* name, const _utimbuf* times);
 int xr_rename(const char* from, const char* to);
+bool xr_write_file(const char* name, const void* const* parts, const unsigned* sizes, int count);
+bool xr_put_in_place(const char* fresh, const char* name);
+bool xr_file_info(const char* name, unsigned& size, unsigned& time);
 BOOL CopyFile(const char* from, const char* to, BOOL fail_if_exists);
 inline BOOL DeleteFile(const char* name) { return _unlink(name) == 0; }
 DWORD GetCurrentDirectory(DWORD size, char* out);

@@ -20,10 +20,20 @@ class	CTimer_paused;
 
 class XRCORE_API				pauseMngr
 {
+#ifdef XR_PORT
+	// Device registers its timers while the program's global objects are made, perhaps before this one: in the original they were in two DLLs, here the
+	// order is open, and a constructor that ran later threw the timers away, so the world's clock went on in the menus. This needs no constructor
+	CTimer_paused*				m_timers[8]	= {};
+	u32							m_count		= 0;
+	BOOL						m_paused	= FALSE;
+public:
+	constexpr pauseMngr			() {}
+#else
 	xr_vector<CTimer_paused*>	m_timers;
 	BOOL						m_paused;
 public:
 			pauseMngr			();
+#endif
 	BOOL	Paused				(){return m_paused;};
 	void	Pause				(BOOL b);
 	void	Register			(CTimer_paused* t);

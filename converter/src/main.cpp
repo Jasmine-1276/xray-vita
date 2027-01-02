@@ -21,10 +21,13 @@ const std::string kLevel = "levels\\l01_escape\\";
 
 const char* kHelp =
     "Converts Shadow of Chernobyl for the PS Vita port.\n\n"
-    "  cordon_converter --all <game folder> <output folder> --ffmpeg DIR [--enhanced DIR] [--sharp-films] [--zrp WHAT] [--zrp-from X]\n"
-    "                  the whole game as <output folder>/xray, to be copied to ux0:data/ (Windows only).\n"
-    "                  --ffmpeg: the folder with your ffmpeg.exe, 5.1 or later (ffmpeg.org), for the movies. ZRP is\n"
-    "                  downloaded unless --zrp-from names a folder or .7z file. WHAT: gameplay (default), fixes or off\n\n"
+    "  cordon_converter --all <game folder> <output folder> [--ffmpeg DIR] [--enhanced DIR] [--sharp-films] [--zrp WHAT] [--zrp-from X] [--mod DIR]...\n"
+    "                  the whole game as <output folder>/xray, to be copied to ux0:data/.\n"
+    "                  --ffmpeg: the folder with your FFmpeg, 5.1 or later (ffmpeg.org), for the movies. Needed on\n"
+    "                  Windows; on Linux without it the system's is used, and vkd3d is needed for the shaders. ZRP is\n"
+    "                  downloaded unless --zrp-from names a folder or .7z file. WHAT: gameplay (default), fixes or off\n"
+    "                  --mod: a mod's folder, the one with \"gamedata\" in it or that folder itself. May be given several times:\n"
+    "                  each mod's files replace those of the ones before it, and ZRP's\n\n"
     "Only Cordon (l01_escape), for the prototype:\n\n"
     "  cordon_converter <game folder> <new output folder> [options]\n\n"
     "  --drop-mips N   top mips to drop from world textures (default 1)\n"
@@ -162,6 +165,7 @@ int run(int argc, char** argv) {
     bool verify = false, force = false, zrpOnly = false, all = false;
     std::string zrp, zrpFrom, enhanced, ffmpeg;
     bool sharpFilms = false;
+    std::vector<fs::path> mods;
     g_threads = std::max(1u, std::thread::hardware_concurrency());
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
@@ -171,6 +175,7 @@ int run(int argc, char** argv) {
         else if (a == "--zrp-only") zrpOnly = true;
         else if (a == "--zrp-from" && i + 1 < argc) zrpFrom = argv[++i];
         else if (a == "--sharp-films") sharpFilms = true;
+        else if (a == "--mod" && i + 1 < argc) mods.push_back(argv[++i]);
         else if (a == "--ffmpeg" && i + 1 < argc) ffmpeg = argv[++i];
         else if (a == "--enhanced" && i + 1 < argc) enhanced = argv[++i];
         else if (a == "--zrp" && i + 1 < argc) zrp = argv[++i];
@@ -184,7 +189,7 @@ int run(int argc, char** argv) {
         } else paths.push_back(a);
     }
     if (all && paths.size() == 2 && (zrp.empty() || zrp == "fixes" || zrp == "gameplay" || zrp == "off")) {
-        const DataOptions options{paths[0], enhanced, paths[1], zrp.empty() ? "gameplay" : zrp, ffmpeg, zrpFrom, sharpFilms};
+        const DataOptions options{paths[0], enhanced, paths[1], zrp.empty() ? "gameplay" : zrp, ffmpeg, zrpFrom, mods, sharpFilms};
         // A line for each tenth of a step
         g_progress = [steps = planned_steps(options), last = std::vector<int>(kSteps, -1)](Step step, double part, const std::string&) mutable {
             const int tenth = int(part * 10);

@@ -6,7 +6,7 @@
 
 const StepInfo kStepInfo[kSteps] = {
     {"Checking your games", 1},     {"Downloading ZRP", 4}, {"Unpacking and adding ZRP", 6},           {"Taking the Enhanced Edition's pictures", 1},
-    {"Converting shaders", 1},      {"Converting textures", 25}, {"Converting movies", 25}, {"Adding models, sounds and scripts", 25}, {"Converting the 18 levels", 40},
+    {"Converting shaders", 1},      {"Converting textures", 25}, {"Converting movies", 25}, {"Adding models, sounds and scripts", 25}, {"Converting the 18 levels", 40}, {"Adding your mods", 8},
     {"Finishing", 1},
 };
 
@@ -35,7 +35,9 @@ std::vector<Step> planned_steps(const DataOptions& o) {
     if (zrp) steps.push_back(Step::Zrp);
     if (!o.enhanced.empty()) steps.push_back(Step::Enhanced);
     steps.insert(steps.end(), {Step::Shaders, Step::Textures});
-    steps.insert(steps.end(), {Step::Films, Step::Files, Step::Levels, Step::Finish});
+    steps.insert(steps.end(), {Step::Films, Step::Files, Step::Levels});
+    if (!o.mods.empty()) steps.push_back(Step::Mods);
+    steps.push_back(Step::Finish);
     return steps;
 }
 
@@ -78,16 +80,25 @@ DataResult make_data(const DataOptions& o) {
     if (!o.enhanced.empty() && !fs::exists(o.enhanced / "resources" / "resources.db0"))
         throw std::runtime_error("the Enhanced Edition is not in " + o.enhanced.string());
     const fs::path ffmpeg = find_ffmpeg(o.ffmpeg);
-    if (ffmpeg.empty()) throw std::runtime_error("there is no ffmpeg.exe in the folder named for it: " + o.ffmpeg.string() + ".\n\nIt converts the movies. It is free: https://ffmpeg.org/download.html");
+#ifndef _WIN32
+    if (ffmpeg.empty() && o.ffmpeg.empty()) throw std::runtime_error("FFmpeg is missing, which converts the movies. Install your system's package \"ffmpeg\", or name the folder of another one with --ffmpeg.");
+#endif
+    if (ffmpeg.empty()) throw std::runtime_error("there is no FFmpeg in the folder named for it: " + o.ffmpeg.string() + ".\n\nIt converts the movies. It is free: https://ffmpeg.org/download.html");
     if (const std::string fault = ffmpeg_fault(ffmpeg); !fault.empty()) throw std::runtime_error(ffmpeg.string() + ": " + fault);
+    check_shader_compiler();
     const fs::path done = o.out / "xray";
     if (fs::exists(done)) throw std::runtime_error(done.string() + " is there already. Choose another folder, or move it away first.");
     fs::create_directories(o.out);
-    if (fs::space(o.out).available < 5ull << 30) throw std::runtime_error("the converted game needs 5 GB of free space in " + o.out.string());
-
     progress(Step::Check, 0);
+    const ModFiles mods = find_mods(o.mods);
+    if (o.zrp != "off" && mods.files.count("config\\misc\\zrp_qo_as_items.ltx") && mods.files.count("config\\defines.ltx") && mods.files.count("scripts\\_g.script"))
+        throw std::runtime_error("one of the mods is a whole ZRP itself, and two versions of it do not go together. Turn off the converter's own ZRP, or leave that mod out.");
+    if (fs::space(o.out).available < (5ull << 30) + mods.size) throw std::runtime_error("the converted game needs " + std::to_string(5 + (mods.size >> 30)) + " GB of free space in " + o.out.string());
+
     const GameFiles files(o.game, false);  // without a mod that may be installed there
     check_game(files);
+    GameFiles modded = files;
+    modded.put_over(mods.files);
     progress(Step::Check, 1);
 
     // Under another name until it is whole
@@ -137,7 +148,11 @@ DataResult make_data(const DataOptions& o) {
         });
         guarded([&] {
             convert_shaders(files, work.path / "shaders");
-            convert_world(files, work.path);
+            convert_world(files, modded, work.path);
+            if (mods.files.empty()) return;
+            std::vector<std::string> names;
+            for (const auto& [name, path] : mods.files) names.push_back(name);
+            convert_loose(modded, names, work.path / "gamedata.dbx", Step::Mods);
         });
     }
     if (error) std::rethrow_exception(error);

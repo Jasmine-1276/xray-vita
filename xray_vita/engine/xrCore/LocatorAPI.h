@@ -134,6 +134,9 @@ public:
 	IWriter*					w_open_ex		(LPCSTR initial, LPCSTR N);
 	IC IWriter*					w_open_ex		(LPCSTR N){return w_open_ex(0,N);}
 	void						w_close			(IWriter* &S);
+#ifdef XR_PORT
+	void						xr_written		(LPCSTR path);	// a file was written by other means than w_open
+#endif
 
 	const file*					exist			(LPCSTR N);
 	const file*					exist			(LPCSTR path, LPCSTR name);

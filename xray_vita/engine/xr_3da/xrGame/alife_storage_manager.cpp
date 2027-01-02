@@ -61,7 +61,9 @@ CALifeStorageManager::~CALifeStorageManager	()
 
 void CALifeStorageManager::save	(LPCSTR save_name, bool update_name)
 {
+#ifndef XR_PORT		// there only when the save is on the card: "Load last save" and user.ltx would name one that is not there
 	strcpy_s					(g_last_saved_game,sizeof(g_last_saved_game),save_name);
+#endif
 
 	string_path					save;
 	strcpy						(save,m_save_name);
@@ -125,20 +127,36 @@ void CALifeStorageManager::save	(LPCSTR save_name, bool update_name)
 
 	string_path					temp;
 	FS.update_path				(temp,"$game_saves$",m_save_name);
+#ifdef XR_PORT
+	// Beside the old save first, and put in its place when all of it is on the card: a crash, a full card or the battery leave the old one as it was
+	const bool					xr_inside = dest_data==room;
+	{
+		string_path				fresh;
+		strconcat				(sizeof(fresh),fresh,temp,".new");
+		const u32				head[3]	= {u32(-1),ALIFE_VERSION,source_count};
+		const void* const		parts[2]	= {head,dest_data};
+		const u32				sizes[2]	= {sizeof(head),dest_count};
+		const bool				written	= xr_write_file(fresh,parts,sizes,2) && xr_put_in_place(fresh,temp);
+		if (!xr_inside)			xr_free(dest_data);
+		if (!written) {
+			Msg					("! Game %s is NOT saved: it cannot be written, is the memory card full?",m_save_name);
+			strcpy				(m_save_name,save);
+			return;
+		}
+		FS.xr_written			(temp);
+	}
+	if (save_name)				strcpy_s(g_last_saved_game,sizeof(g_last_saved_game),save_name);
+	xr_saved					= true;
+#else
 	IWriter						*writer = FS.w_open(temp);
 	writer->w_u32				(u32(-1));
 	writer->w_u32				(ALIFE_VERSION);
 	
 	writer->w_u32				(source_count);
 	writer->w					(dest_data,dest_count);
-#ifdef XR_PORT
-	const bool					xr_inside = dest_data==room;
-	if (!xr_inside)				xr_free(dest_data);
-	xr_saved					= true;
-#else
 	xr_free						(dest_data);
-#endif
 	FS.w_close					(writer);
+#endif
 #ifdef DEBUG
 	Msg							("* Game %s is successfully saved to file '%s' (%d bytes compressed to %d)",m_save_name,temp,source_count,dest_count + 4);
 #else // DEBUG

@@ -1025,6 +1025,7 @@ set(xrGame_SOURCES
   "engine/xr_3da/xrGame/ui/UIOptionsManagerScript.cpp"
   "engine/xr_3da/xrGame/ui/UIOutfitInfo.cpp"
   "engine/xr_3da/xrGame/ui/UIOutfitSlot.cpp"
+  "engine/xr_3da/xrGame/ui/UIPadKeys.cpp"
   "engine/xr_3da/xrGame/ui/UIPdaAux.cpp"
   "engine/xr_3da/xrGame/ui/UIPdaContactsWnd.cpp"
   "engine/xr_3da/xrGame/ui/UIPdaKillMessage.cpp"

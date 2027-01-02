@@ -151,7 +151,7 @@ bool CUIXmlInit::InitFrameWindow(CUIXml& xml_doc, LPCSTR path,
 
 
 // Settings of the deferred renderer
-bool CUIXmlInit::xr_setting_gone(LPCSTR entry)	{ return entry && (!strcmp(entry,"renderer") || !strncmp(entry,"r2_",3) || !strncmp(entry,"rs_c_",5)); }
+bool CUIXmlInit::xr_setting_gone(LPCSTR entry)	{ return entry && (!strcmp(entry,"renderer") || !strncmp(entry,"r2_",3) || !strncmp(entry,"rs_c_",5) || !strcmp(entry,"ai_use_torch_dynamic_lights")); }	// the last: "r1_lamps" has its place
 
 bool CUIXmlInit::InitOptionsItem(CUIXml& xml_doc, const char* paht, int index, CUIOptionsItem* pWnd){
 	string256 buf;

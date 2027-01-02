@@ -424,6 +424,10 @@ void CGamePersistent::OnFrame	()
 
 #include "game_sv_single.h"
 #include "xrServer.h"
+#ifdef XR_PORT
+#include "ai_space.h"
+#include "script_engine.h"
+#endif
 
 void CGamePersistent::OnEvent(EVENT E, u64 P1, u64 P2)
 {
@@ -434,10 +438,20 @@ void CGamePersistent::OnEvent(EVENT E, u64 P1, u64 P2)
 		
 		LPSTR		saved_name	= (LPSTR)(P1);
 
+#ifdef XR_PORT
+		// Removing the objects makes much garbage for the scripts, and all of it in one frame, in which nothing collects it: 10 MB and more on top
+		// of a heap that is nearly full after some minutes of play. Loading ended there for want of 60 bytes (2027-01-01). As when a level goes
+		extern void	xr_save_room	(bool keep);	// alife_storage_manager.cpp
+		xr_save_room				(false);
+		ai().script_engine().xr_collect_often	(true);
+#endif
 		Level().remove_objects	();
 		game_sv_Single			*game = smart_cast<game_sv_Single*>(Level().Server->game);
 		R_ASSERT				(game);
 		game->restart_simulator	(saved_name);
+#ifdef XR_PORT
+		ai().script_engine().xr_collect_often	(false);
+#endif
 		xr_free					(saved_name);
 		return;
 	}else

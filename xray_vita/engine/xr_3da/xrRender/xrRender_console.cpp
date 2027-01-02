@@ -213,6 +213,8 @@ void		xrRender_initconsole	()
 	extern int	xr_light_log, xr_light_test;
 	{ extern int xr_gl_cut; CMD4(CCC_Integer,"r_view_cut",&xr_gl_cut,0,1); }
 	{ extern int xr_light_first; CMD4(CCC_Integer,"r1_light_first",&xr_light_first,0,1); }
+	{ extern u32 xr_lamps; static xr_token lamps[] = {{"lamps_full",0},{"lamps_far",1},{"lamps_off",2},{0,0}}; CMD3(CCC_Token,"r1_lamps",&xr_lamps,lamps); }	// LightPPA.cpp
+	{ extern int xr_lamp_cut, xr_lamp_log, xr_lamp_glow, xr_lamp_far, xr_lamp_gain; CMD4(CCC_Integer,"r1_lamp_far",&xr_lamp_far,0,100); CMD4(CCC_Integer,"r1_lamp_gain",&xr_lamp_gain,0,1000); CMD4(CCC_Integer,"r1_lamp_glow",&xr_lamp_glow,0,100); CMD4(CCC_Integer,"r1_lamp_cut",&xr_lamp_cut,0,15); CMD4(CCC_Integer,"r1_lamp_log",&xr_lamp_log,0,1000); }	// xrRender_R1/LightPPA.cpp
 	CMD4(CCC_Integer,	"r1_light_log",			&xr_light_log,				0,		1000	);
 	CMD4(CCC_Integer,	"r1_light_test",		&xr_light_test,				0, 15);
 	extern int	xr_shadow_keep, xr_see_others, xr_see_few, xr_light_each;

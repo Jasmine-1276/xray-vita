@@ -22,6 +22,26 @@ void	CStatTimer::FrameEnd	()
 	else				result	=	0.99f*result + 0.01f*_time;
 }
 
+#ifdef XR_PORT
+XRCORE_API pauseMngr		g_pauseMngr;
+
+void pauseMngr::Pause(BOOL b)
+{
+	if(m_paused == b)return;
+	for (u32 i=0; i<m_count; i++)	m_timers[i]->Pause(b);
+	m_paused = b;
+}
+
+void pauseMngr::Register (CTimer_paused* t){
+	R_ASSERT	(m_count<sizeof(m_timers)/sizeof(*m_timers));
+	m_timers[m_count++] = t;
+}
+
+void pauseMngr::UnRegister (CTimer_paused* t){
+	for (u32 i=0; i<m_count; i++)
+		if (m_timers[i]==t)	{ m_timers[i] = m_timers[--m_count]; return; }
+}
+#else
 XRCORE_API pauseMngr	g_pauseMngr;
 
 
@@ -50,3 +70,4 @@ void pauseMngr::UnRegister (CTimer_paused* t){
 	if( it!=m_timers.end() )
 		m_timers.erase(it);
 }
+#endif

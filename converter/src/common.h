@@ -24,6 +24,9 @@ namespace fs = std::filesystem;
 
 inline unsigned g_threads = 1;
 
+// The steps of make_data, in the order they are shown. Several run at the same time
+enum class Step { Check, Download, Zrp, Enhanced, Shaders, Textures, Films, Files, Levels, Mods, Finish };
+
 // Runs fn(0..count-1) on all threads. Workers pick the next index as they go, so
 // callers must store results by index to keep the output independent of timing.
 template <class Fn>
@@ -101,6 +104,7 @@ public:
     u64 size(const std::string& name) const { return files.at(name).real; }
     Bytes read(const std::string& name) const;  // safe to call from any thread
     std::vector<std::string> list(const std::string& prefix) const;
+    void put_over(const std::map<std::string, fs::path>& loose);  // these files replace those of the same name
 
 private:
     struct Entry {
@@ -165,15 +169,33 @@ Bytes collision_tree(View cform);
 
 // world.cpp: the whole game. check_game throws if it is not the original Shadow of Chernobyl with all its levels
 void check_game(const GameFiles& files);
-void convert_world(const GameFiles& files, const fs::path& out);
+// modded: the same with the mods' files over them, for the textures that the game loads while playing
+void convert_world(const GameFiles& files, const GameFiles& modded, const fs::path& out);
+// An archive of these files, converted like the game's own
+void convert_loose(const GameFiles& files, const std::vector<std::string>& names, const fs::path& to, Step step);
 
-// shaders.cpp (Windows): the game's shaders in the form the port reads, NAME.shd each
+// mods.cpp: the files of mods that come as a gamedata folder, as "config\\system.ltx" and where it is. A later folder replaces the files of an earlier one
+struct ModFiles {
+    std::map<std::string, fs::path> files;
+    size_t leftOut = 0;  // notes, tools, shaders and films
+    u64 size = 0;
+};
+ModFiles find_mods(const std::vector<fs::path>& folders);
+// The gamedata folder in the folder that was named, or that folder itself. Throws if it is not one of a mod for this game
+fs::path mod_root(const fs::path& named);
+
+// shaders.cpp: the game's shaders in the form the port reads, NAME.shd each
 size_t convert_shaders(const GameFiles& files, const fs::path& out);
+void check_shader_compiler();  // throws if the system has none
 
-// films.cpp (Windows): the films, and their sound, as an archive. ffmpeg.exe is the user's own, never part of the download
-// The program in the folder that was named, or in its folder "bin", as FFmpeg comes; also its full path. Empty if it is not there
+// process.cpp: runs a program with "in" as its input and returns its output. told: gets what there is of that, now and then. limit: ends it after so many seconds
+Bytes run_program(const fs::path& program, const std::vector<std::string>& options, const Bytes& in, const std::function<void(const Bytes&)>& told, int limit = 0);
+
+// films.cpp: the films, and their sound, as an archive. ffmpeg is the user's own, never part of the download
+// The program in the folder that was named, or in its folder "bin", as FFmpeg comes; also its full path. Empty if it is not there.
+// On Linux without a name: the system's own
 fs::path find_ffmpeg(const fs::path& named);
-// Why this ffmpeg.exe cannot do the work, or empty. Starts it, for a moment
+// Why this ffmpeg cannot do the work, or empty. Starts it, for a moment
 std::string ffmpeg_fault(const fs::path& program);
 // enhanced: the folder of the Enhanced Edition, to take the story's films from there, or empty
 void convert_films(const GameFiles& files, const fs::path& ffmpeg, const fs::path& enhanced, const fs::path& to);
@@ -181,7 +203,7 @@ void convert_films(const GameFiles& files, const fs::path& ffmpeg, const fs::pat
 // sevenzip.cpp: unpacks a .7z file into a folder. Files packed in ways it does not know (programs) are left out
 void unpack_7z(View archive, const fs::path& to);
 
-// download.cpp (Windows): ZRP 1.09 R4 from its authors' site, and refuses any other file than the one known here
+// download.cpp: ZRP 1.09 R4 from its authors' site, and refuses any other file than the one known here
 extern const char* const kZrpPage;
 Bytes download_zrp();
 
@@ -191,6 +213,7 @@ struct DataOptions {
     std::string zrp;               // gameplay, fixes or off
     fs::path ffmpeg;               // the folder with ffmpeg.exe, which there has to be
     fs::path zrpFrom;              // a folder or .7z file with ZRP; empty: download it
+    std::vector<fs::path> mods;    // folders, each with a gamedata folder or one itself. Later ones count over earlier ones, and all over ZRP
     bool sharpFilms = false;       // the story's films from the Enhanced Edition, 960x544, instead of the original's, 512x288
 };
 struct DataResult {
@@ -199,8 +222,6 @@ struct DataResult {
 };
 DataResult make_data(const DataOptions& options);
 
-// The steps of make_data, in the order they are shown. Several run at the same time
-enum class Step { Check, Download, Zrp, Enhanced, Shaders, Textures, Films, Files, Levels, Finish };
 constexpr size_t kSteps = size_t(Step::Finish) + 1;
 struct StepInfo {
     const char* name;

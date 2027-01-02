@@ -4,12 +4,14 @@
 #include <shellapi.h>
 #include <shobjidl.h>
 
+#include <algorithm>
+
 #include "common.h"
 
 namespace {
 
 enum { GAME = 100, GAME_FIND, GAME_SAYS, HAS_EE, EE, EE_FIND, EE_SAYS, FILMS_OLD, FILMS_EE, HAS_ZRP, GAMEPLAY, ZRP_FROM, ZRP_FIND, OUT_TO, OUT_FIND, OUT_SAYS, START, BAR, SAYS, TITLE,
-       FFMPEG, FFMPEG_FIND, FFMPEG_SAYS,
+       FFMPEG, FFMPEG_FIND, FFMPEG_SAYS, MODS, MOD_ADD, MOD_REMOVE, MOD_UP,
        ROWS = 200 };  // from ROWS on: name, bar and percentage of each step
 constexpr UINT WM_STEP = WM_APP, WM_END = WM_APP + 1;
 constexpr COLORREF kGood = RGB(0, 110, 40), kBad = RGB(180, 40, 0);
@@ -65,28 +67,79 @@ std::wstring installed(const wchar_t* gog, const wchar_t* steam, const wchar_t* 
     return {};
 }
 
-void browse(int into, bool file, const wchar_t* title) {
+// Empty if nothing was chosen. from: the folder to start in
+std::wstring choose(const std::wstring& from, bool file, const wchar_t* title) {
+    std::wstring result_path;
     IFileOpenDialog* dialog = nullptr;
-    if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog)))) return;
+    if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog)))) return {};
     DWORD options = 0;
     dialog->GetOptions(&options);
     dialog->SetOptions(options | FOS_FORCEFILESYSTEM | (file ? 0 : FOS_PICKFOLDERS));
     const COMDLG_FILTERSPEC kinds[] = {{L"ZRP 1.09 R4 (*.7z)", L"*.7z"}};
     if (file) dialog->SetFileTypes(1, kinds);
     dialog->SetTitle(title);
-    IShellItem* there = nullptr;  // start where the field points to
-    if (SUCCEEDED(SHCreateItemFromParsingName(text_in(into).c_str(), nullptr, IID_PPV_ARGS(&there)))) {
+    IShellItem* there = nullptr;
+    if (SUCCEEDED(SHCreateItemFromParsingName(from.c_str(), nullptr, IID_PPV_ARGS(&there)))) {
         if (!file) dialog->SetFolder(there);
         there->Release();
     }
     IShellItem* chosen = nullptr;
     PWSTR path = nullptr;
     if (SUCCEEDED(dialog->Show(window)) && SUCCEEDED(dialog->GetResult(&chosen)) && SUCCEEDED(chosen->GetDisplayName(SIGDN_FILESYSPATH, &path))) {
-        SetWindowTextW(item(into), path);
+        result_path = path;
         CoTaskMemFree(path);
     }
     if (chosen) chosen->Release();
     dialog->Release();
+    return result_path;
+}
+
+void browse(int into, bool file, const wchar_t* title) {
+    if (const std::wstring path = choose(text_in(into), file, title); !path.empty()) SetWindowTextW(item(into), path.c_str());
+}
+
+// The list of mods, in the order in which they go in
+std::vector<fs::path> mods() {
+    std::vector<fs::path> all;
+    for (LRESULT i = 0, n = SendMessageW(item(MODS), LB_GETCOUNT, 0, 0); i < n; ++i) {
+        std::wstring s(size_t(SendMessageW(item(MODS), LB_GETTEXTLEN, WPARAM(i), 0)) + 1, 0);
+        s.resize(size_t(SendMessageW(item(MODS), LB_GETTEXT, WPARAM(i), LPARAM(s.data()))));
+        all.push_back(s);
+    }
+    return all;
+}
+
+void set_mods(const std::vector<fs::path>& all, int selected) {
+    SendMessageW(item(MODS), LB_RESETCONTENT, 0, 0);
+    for (const fs::path& m : all) SendMessageW(item(MODS), LB_ADDSTRING, 0, LPARAM(m.c_str()));
+    SendMessageW(item(MODS), LB_SETCURSEL, WPARAM(selected), 0);
+    EnableWindow(item(MOD_REMOVE), selected >= 0);
+    EnableWindow(item(MOD_UP), selected > 0);
+}
+
+void change_mods(int what) {
+    std::vector<fs::path> all = mods();
+    int at = int(SendMessageW(item(MODS), LB_GETCURSEL, 0, 0));
+    if (what == MOD_ADD) {
+        const std::wstring path = choose(all.empty() ? L"" : all.back().parent_path().wstring(), false, L"A mod's folder: the one with \"gamedata\" in it");
+        if (path.empty()) return;
+        try {
+            mod_root(path);
+        } catch (const std::exception& e) {
+            MessageBoxW(window, wide(e.what()).c_str(), L"X-Ray Vita converter", MB_ICONERROR);
+            return;
+        }
+        if (std::find(all.begin(), all.end(), fs::path(path)) == all.end()) all.push_back(path);
+        at = int(all.size()) - 1;
+    } else if (at < 0) return;
+    else if (what == MOD_REMOVE) {
+        all.erase(all.begin() + at);
+        at = std::min(at, int(all.size()) - 1);
+    } else if (what == MOD_UP && at > 0) {
+        std::swap(all[size_t(at)], all[size_t(at) - 1]);
+        --at;
+    }
+    set_mods(all, at);
 }
 
 void say(int id, const std::wstring& s) {
@@ -198,6 +251,7 @@ void start() {
     o.ffmpeg = text_in(FFMPEG);
     o.zrp = IsDlgButtonChecked(window, HAS_ZRP) != BST_CHECKED ? "off" : IsDlgButtonChecked(window, GAMEPLAY) == BST_CHECKED ? "gameplay" : "fixes";
     if (o.zrp != "off") o.zrpFrom = text_in(ZRP_FROM);
+    o.mods = mods();
     check();
     if (!gameGood || !eeGood || !ffmpegGood || !outGood) return allow();
     steps = planned_steps(o);
@@ -287,20 +341,28 @@ void build() {
     add(L"STATIC", L"Leave this empty to download it (14 MB, from metacognix.com), or choose a .7z file you have:", 0, -1, 16, 346, 590, 18);
     row(366, ZRP_FROM, ZRP_FIND, L"");
 
-    title(406, L"Where to place the output folder");
+    title(406, L"Mods");
+    add(L"STATIC", L"Folders with \"gamedata\" in them. A lower one counts over those above it, and over ZRP", SS_NOPREFIX, -1, 76, 406, 530, 18);
+    SendMessageW(add(L"LISTBOX", L"", WS_TABSTOP | WS_BORDER | WS_VSCROLL | WS_HSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT, MODS, 16, 426, 490, 82), LB_SETHORIZONTALEXTENT, WPARAM(MulDiv(900, dpi, 96)), 0);
+    add(L"BUTTON", L"Add...", WS_TABSTOP, MOD_ADD, 514, 425, 92, 26);
+    add(L"BUTTON", L"Move up", WS_TABSTOP, MOD_UP, 514, 454, 92, 26);
+    add(L"BUTTON", L"Remove", WS_TABSTOP, MOD_REMOVE, 514, 483, 92, 26);
+    set_mods({}, -1);
+
+    title(520, L"Where to place the output folder");
     wchar_t here[MAX_PATH];
     GetModuleFileNameW(nullptr, here, MAX_PATH);
-    row(426, OUT_TO, OUT_FIND, fs::path(here).parent_path().wstring());
-    says(454, OUT_SAYS);
+    row(540, OUT_TO, OUT_FIND, fs::path(here).parent_path().wstring());
+    says(568, OUT_SAYS);
 
     page = &work;
     add(L"STATIC", L"", SS_NOPREFIX, TITLE, 16, 16, 590, 20);
     SendMessageW(item(TITLE), WM_SETFONT, WPARAM(bold), TRUE);
-    add(PROGRESS_CLASSW, L"", 0, BAR, 16, 470, 490, 16);
+    add(PROGRESS_CLASSW, L"", 0, BAR, 16, 584, 490, 16);
     SendMessageW(item(BAR), PBM_SETRANGE32, 0, 1000);
-    add(L"STATIC", L"", SS_NOPREFIX | SS_ENDELLIPSIS, SAYS, 16, 494, 490, 20);
+    add(L"STATIC", L"", SS_NOPREFIX | SS_ENDELLIPSIS, SAYS, 16, 608, 490, 20);
     page = nullptr;  // on both pages
-    add(L"BUTTON", L"Convert", WS_TABSTOP | BS_DEFPUSHBUTTON, START, 514, 488, 92, 28);
+    add(L"BUTTON", L"Convert", WS_TABSTOP | BS_DEFPUSHBUTTON, START, 514, 602, 92, 28);
     show(false);
     allow();
 }
@@ -320,6 +382,10 @@ LRESULT CALLBACK handle(HWND w, UINT message, WPARAM a, LPARAM b) {
                 case OUT_FIND: browse(OUT_TO, false, L"Where to place the output folder"); break;
                 case GAME: case EE: case FFMPEG: case OUT_TO:
                     if (HIWORD(a) == EN_CHANGE && item(START)) allow();
+                    break;
+                case MOD_ADD: case MOD_REMOVE: case MOD_UP: change_mods(LOWORD(a)); break;
+                case MODS:
+                    if (HIWORD(a) == LBN_SELCHANGE) set_mods(mods(), int(SendMessageW(item(MODS), LB_GETCURSEL, 0, 0)));
                     break;
                 case HAS_EE: case HAS_ZRP: allow(); break;
                 case START:
@@ -374,7 +440,7 @@ int WINAPI wWinMain(HINSTANCE self, HINSTANCE, PWSTR, int show) {
     kind.lpfnWndProc = handle, kind.hInstance = self, kind.lpszClassName = L"xray_converter";
     kind.hCursor = LoadCursorW(nullptr, IDC_ARROW), kind.hbrBackground = GetSysColorBrush(COLOR_BTNFACE), kind.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
     RegisterClassW(&kind);
-    RECT size = {0, 0, MulDiv(622, dpi, 96), MulDiv(530, dpi, 96)};
+    RECT size = {0, 0, MulDiv(622, dpi, 96), MulDiv(644, dpi, 96)};
     const DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN;
     AdjustWindowRectExForDpi(&size, style, FALSE, 0, UINT(dpi));
     const HWND w = CreateWindowExW(0, kind.lpszClassName, L"X-Ray Vita converter", style, CW_USEDEFAULT, CW_USEDEFAULT, size.right - size.left, size.bottom - size.top, nullptr, nullptr, self, nullptr);

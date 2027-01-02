@@ -168,6 +168,11 @@ CUICheckButton* CScriptXmlInit::InitCheck(LPCSTR path, CUIWindow* parent){
 	_attach_child(pWnd, parent);
 	xr_place_row(m_xml, path, pWnd, parent);
 	if (!strcmp(path,"tab_gameplay:check_dist") && m_xml.NavigateToNode("tab_gameplay:check_gameos",0))	InitCheck("tab_gameplay:check_gameos",parent);
+	if (!strcmp(path,"tab_video:check_fullscreen") && m_xml.NavigateToNode("tab_video:list_lamps",0))	// the lowest row first
+	{
+		InitStatic		("tab_video:cap_lamps",parent);
+		InitComboBox	("tab_video:list_lamps",parent);
+	}
 	if (!strcmp(path,"tab_video:check_fullscreen") && m_xml.NavigateToNode("tab_video:list_film",0))	// before the row above it, whose open list then lies over this one
 	{
 		InitStatic		("tab_video:cap_film",parent);

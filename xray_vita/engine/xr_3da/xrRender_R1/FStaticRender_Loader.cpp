@@ -51,6 +51,9 @@ void CRender::level_Load(IReader *fs)
 	// Components
 
 	L_Shadows					= xr_new<CLightShadows>		();
+#ifdef XR_PORT
+	L_Dynamic->level_begin		();
+#endif
 	L_Projector					= xr_new<CLightProjector>	();
 	L_DB						= xr_new<CLight_DB>			();
 	L_Glows						= xr_new<CGlowManager>		();
@@ -104,6 +107,9 @@ void CRender::level_Unload		()
 
 	u32							I;
 
+#ifdef XR_PORT
+	L_Dynamic->level_end		();
+#endif
 	// HOM
 	HOM.Unload					();
 #ifdef XR_PORT

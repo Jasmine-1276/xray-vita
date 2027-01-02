@@ -139,14 +139,9 @@ void xr_pad_read(xr_pad* out) {
     memset(out, 0, sizeof *out);
     if (getenv("XR_REPORT")) game_report();
     game_crowd_frame();
-    static bool was_still; static double stood, before;   // the world's clock stands still with "still 1", this one goes on
     const double real = xr_script_time();
     timespec t; clock_gettime(CLOCK_MONOTONIC, &t); const double clock_now = t.tv_sec + t.tv_nsec * 1e-9;
-    if (xr_still || (from_world && game_paused())) stood += clock_now - before;  // menus stop the world too
-    else if (!from_world || was_still) stood = 0;  // the world catches up at once
-    was_still = xr_still;
-    before = clock_now;
-    const double script_now = from_world ? game_world_time() + stood : real;
+    const double script_now = from_world ? game_world_time() : real;
     // XR_TICK="LUA CODE": runs it four times a second, whatever the game does, with the seconds in place of CLOCK. It can answer with lines
     // "DO ..." that are carried out at once, as in a script without the time ("DO key f 0.3", "DO look YAW PITCH"). scripts/te uses it
     static const char* const tick = getenv("XR_TICK");

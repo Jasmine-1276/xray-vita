@@ -41,7 +41,8 @@ void CStringTable::Init		()
 		static const char* const	own[][2] = {{"ui_mm_frame_rate","Frame rate"},{"frame_rate_30","30 fps, v-sync"},{"frame_rate_free","Uncapped"},{"ui_mm_msaa","Smooth edges (restart)"},
 			{"ui_mm_film_filter","Movie scaling"},{"film_bilinear","Smooth (bilinear)"},{"film_nearest","Sharp (nearest neighbor)"},
 			{"st_xr_take","Take"},{"st_xr_put","Put away"},{"st_xr_sell","Sell"},{"st_xr_buy","Buy"},{"st_xr_back","Take back"},
-			{"ui_mm_gameos_auto","Boot into GameOS automatically"},{"ui_mm_camera_shake","Camera shake"},{"shake_camera","Camera only"},{"shake_model","View model only"},{"shake_off","Off"},
+			{"ui_mm_gameos_auto","Boot into GameOS automatically"},{"ui_mm_lamps","Stalkers' flashlights"},{"lamps_full","Full quality"},{"lamps_far","Impostor lights at distance"},{"lamps_off","Off"},
+			{"ui_mm_camera_shake","Camera shake"},{"shake_camera","Camera only"},{"shake_model","View model only"},{"shake_off","Off"},
 			{"ui_mm_gyro_aim","Gyro aim"},{"gyro_on","On"},{"gyro_aiming","Only when aiming"},{"gyro_off","Off"},{"ui_mm_gyro_sens","Gyro sensitivity"},{"ui_mm_aim_assist","Aim assist"},{"ui_mm_pad_setup","Controller settings"}};	// xrXMLParser.cpp
 		for (int i=0; i<int(sizeof(own)/sizeof(own[0])); i++)	if (pData->m_StringTable.find(own[i][0])==pData->m_StringTable.end())	pData->m_StringTable[own[i][0]] = own[i][1];
 		// "Exit to Windows", in whatever language

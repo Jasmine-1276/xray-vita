@@ -43,6 +43,10 @@ cp "$(find "$work/vitaShaRK" -name vitashark.h | head -1)" "$out/include/"
 
 cat "$here/vitaGL-again.c" >> "$work/vitaGL/source/custom_shaders.c"
 cat "$here/vitaGL-scene.c" >> "$work/vitaGL/source/gxm.c"
+sed -i '/^void \*vglReserveUniformCircularPoolBuffer(uint32_t size) {/,/^}/d' "$work/vitaGL/source/utils/gxm_utils.c"
+sed -i 's/#define UNIFORM_CIRCULAR_POOL_SIZE (2 \* 1024 \* 1024)/#define UNIFORM_CIRCULAR_POOL_SIZE (4 * 1024 * 1024)/' "$work/vitaGL/source/utils/gxm_utils.c"
+cat "$here/vitaGL-ring.c" >> "$work/vitaGL/source/utils/gxm_utils.c"
+[ "$(grep -c '^void \*vglReserveUniformCircularPoolBuffer' "$work/vitaGL/source/utils/gxm_utils.c")" = 1 ]
 sed -i -e '/CustomShadersIMPL(src, count, 0, baseVertex, type == GL_UNSIGNED_SHORT/s/type == GL_UNSIGNED_SHORT/type == GL_UNSIGNED_SHORT \&\& !vgl_wide_vertices/' \
     -e '/^void glDrawElementsBaseVertex/i extern GLboolean vgl_wide_vertices;' "$work/vitaGL/source/draw.c"
 sed -i 's/#define MAX_QUERIES_NUM (128)/#define MAX_QUERIES_NUM (1024)/' "$work/vitaGL/source/shared.h"

@@ -59,6 +59,37 @@ int _utime(const char* name, const _utimbuf* t) {
 }
 int xr_rename(const char* from, const char* to) { return rename(xr_path(from), xr_path(to)); }
 
+// Writes a whole file and waits until it is on the card. False if any of it failed; nothing is left behind then
+bool xr_write_file(const char* name, const void* const* parts, const unsigned* sizes, int count) {
+    const int fd = _open(name, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    if (fd < 0) return false;
+    bool ok = true;
+    for (int i = 0; i < count && ok; i++) {
+        const char* data = (const char*)parts[i];
+        for (size_t left = sizes[i]; left && ok;) {
+            const ssize_t n = write(fd, data, left);
+            ok = n > 0;
+            if (ok) data += n, left -= n;
+        }
+    }
+    ok = fsync(fd) == 0 && ok;
+    ok = close(fd) == 0 && ok;
+    if (!ok) _unlink(name);
+    return ok;
+}
+bool xr_file_info(const char* name, unsigned& size, unsigned& time) {
+    struct stat st;
+    if (stat(xr_path(name), &st)) return false;
+    size = unsigned(st.st_size), time = unsigned(st.st_mtime);
+    return true;
+}
+// Gives a finished file the name of an older one. The Vita's rename refuses a name that is taken
+bool xr_put_in_place(const char* fresh, const char* name) {
+    if (xr_rename(fresh, name) == 0) return true;
+    _unlink(name);
+    return xr_rename(fresh, name) == 0;
+}
+
 long _filelength(int fd) {
     struct stat st;
     return fstat(fd, &st) ? -1 : (long)st.st_size;

@@ -95,18 +95,20 @@ bool CXml::Init(LPCSTR path, LPCSTR  xml_filename)
 		if (from!=xr_string::npos && to!=xr_string::npos && to>from && full!=xr_string::npos && after!=xr_string::npos && above!=xr_string::npos)
 		{
 			struct y_of { static int get(const xr_string& t, size_t at)	{ const size_t y = t.find(" y=\"",at); return y==xr_string::npos ? 0 : atoi(t.c_str()+y+4); } };
-			// and, if the films are there, one under that: "Movie scaling"
+			// and, if the films are there, one under that: "Movie scaling". The last: "Stalkers' flashlights"
 			string_path	film;
 			const bool	films	= !!FS.exist(film,"$game_textures$","intro\\intro_stalker",".film");
 			const int	last	= y_of::get(text,full), step = last-y_of::get(text,above);
 			string64	was, now;
 			sprintf_s	(was,"y=\"%d\"",y_of::get(text,from));
 			const xr_string	pattern	= text.substr(from,to-from)+"</list_resolution>";
-			for (int n=films?2:1; n; n--)
+			for (int n=3; n; n--)
 			{
-				sprintf_s	(now,"y=\"%d\"",last+step*n);
-				const char* const	swap[2][4][2] = {{{"_resolution","_shake"},{"ui_mm_shake","ui_mm_camera_shake"},{"\"vid_mode\"","\"g_camera_shake\""},{was,now}},
-													 {{"_resolution","_film"},{"ui_mm_film","ui_mm_film_filter"},{"\"vid_mode\"","\"r_film_filter\""},{was,now}}};
+				if (n==2 && !films)	continue;
+				sprintf_s	(now,"y=\"%d\"",last+step*(n==3 && !films?2:n));
+				const char* const	swap[3][4][2] = {{{"_resolution","_shake"},{"ui_mm_shake","ui_mm_camera_shake"},{"\"vid_mode\"","\"g_camera_shake\""},{was,now}},
+													 {{"_resolution","_film"},{"ui_mm_film","ui_mm_film_filter"},{"\"vid_mode\"","\"r_film_filter\""},{was,now}},
+													 {{"_resolution","_lamps"},{">ui_mm_lamps<",">ui_mm_lamps<"},{"\"vid_mode\"","\"r1_lamps\""},{was,now}}};
 				xr_string	row		= pattern;
 				for (int i=0; i<4; i++)	{ const char* const* s = swap[n-1][i]; for (size_t at=0; (at = row.find(s[0],at))!=xr_string::npos; at += xr_strlen(s[1]))	row.replace(at,xr_strlen(s[0]),s[1]); }
 				text.insert	(after+xr_strlen("</check_fullscreen>"),row);

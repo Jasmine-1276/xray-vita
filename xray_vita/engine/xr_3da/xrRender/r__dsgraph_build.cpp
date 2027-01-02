@@ -244,6 +244,10 @@ void R_dsgraph_structure::r_dsgraph_insert_static	(IRender_Visual *pVisual)
 
 	if (pVisual->vis.marker		==	RI.marker)	return	;
 	pVisual->vis.marker			=	RI.marker			;
+#ifdef XR_PORT
+	extern const Fbox*	xr_lamp_box;	// LightPPA.cpp
+	if (xr_lamp_box && !xr_lamp_box->intersect(pVisual->vis.box))	return;
+#endif
 
 	if (RI.o.vis_intersect &&	(pVisual->vis.accept_frame!=Device.dwFrame))	return;
 	pVisual->vis.accept_frame	=	Device.dwFrame		;

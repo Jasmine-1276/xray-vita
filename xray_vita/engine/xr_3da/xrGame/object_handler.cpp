@@ -278,10 +278,9 @@ void CObjectHandler::detach				(CInventoryItem *inventory_item)
 	inherited::detach			(inventory_item);
 }
 
-extern Flags32 g_uCommonFlags;
-
 bool CObjectHandler::can_use_dynamic_lights	()
 {	
 	// flAiUseTorchDynamicLights == 1
-	return						(!!g_uCommonFlags.test(1));
+	extern u32 xr_lamps;		// LightPPA.cpp
+	return						(xr_lamps!=2);
 }

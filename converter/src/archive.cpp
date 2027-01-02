@@ -317,6 +317,13 @@ GameFiles::GameFiles(const fs::path& root, bool withLoose) {
                 }
 }
 
+void GameFiles::put_over(const std::map<std::string, fs::path>& loose) {
+    for (const auto& [name, path] : loose) {
+        const u32 size = u32(fs::file_size(path));
+        files[name] = {path, nullptr, 0, size, size};
+    }
+}
+
 Bytes GameFiles::read(const std::string& name) const {
     const auto it = files.find(name);
     if (it == files.end()) throw std::runtime_error("missing game file: " + name);

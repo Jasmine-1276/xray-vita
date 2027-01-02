@@ -1326,6 +1326,16 @@ void	CLocatorAPI::w_close(IWriter* &S)
     }
 }
 
+#ifdef XR_PORT
+void	CLocatorAPI::xr_written	(LPCSTR path)	// by other means than w_open
+{
+	string_path		fname;
+	strcpy_s		(fname,sizeof(fname),path);
+	xr_strlwr		(fname);
+	unsigned		size, time;
+	if (xr_file_info(fname,size,time))	Register(fname,0xffffffff,0,0,size,size,time);
+}
+#endif
 CLocatorAPI::files_it CLocatorAPI::file_find_it(LPCSTR fname)
 {
 	// проверить нужно ли пересканировать пути

@@ -45,6 +45,7 @@ void	xr_shadows_show	(float frames)			// "profile", see Stats.cpp
 	Msg	("* [shadows] the main thread helped to cut the ground for %.2f ms a frame",float(double(xr_shadow_helped)*1000./double(CPU::qpc_freq)/frames));
 	xr_shadow_helped	= 0;
 	xr_shadow_asked = xr_shadow_drawn = xr_shadow_unseen = xr_shadow_tris = 0;
+	if (RImplementation.L_Dynamic)	RImplementation.L_Dynamic->show(frames);
 	CLightShadows*	LS	= RImplementation.L_Shadows;
 	xr_beside*	all[]	= { RImplementation.Details?&RImplementation.Details->m_beside:0, LS?&LS->grounds[0].beside:0, LS?&LS->grounds[1].beside:0 };
 	for (u32 k=0; k<3; k++)	if (all[k])	{

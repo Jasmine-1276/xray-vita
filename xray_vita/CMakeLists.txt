@@ -117,7 +117,7 @@ option(XR_OWN_SHADERS "for tests, never to be passed on: put the shaders in shad
 if(XR_OWN_SHADERS)
   list(APPEND OWN FILE ${CMAKE_CURRENT_SOURCE_DIR}/shaders shaders FILE ${CMAKE_CURRENT_SOURCE_DIR}/app/shaders.bin shaders.bin)
 endif()
-vita_create_vpk(xray_game.vpk XRAY00001 game.bin VERSION 00.10 NAME "X-Ray Vita" ${OWN})
+vita_create_vpk(xray_game.vpk XRAY00001 game.bin VERSION 00.20 NAME "X-Ray Vita" ${OWN})
 
 # Copies the game data to the console over USB (see README.md)
 add_executable(push_data tools/push_data.c)
